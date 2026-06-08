@@ -1,0 +1,26 @@
+# Środowiska wirtualne
+venv/
+env/
+.venv/
+
+# Pliki tymczasowe i cache Pythona
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Pliki systemowe
+.DS_Store
+Thumbs.db
+
+# Konfiguracja środowisk programistycznych (IDE)
+.vscode/
+.idea/
+*.swp
+
+# Pliki konfiguracyjne ze zmiennymi środowiskowymi
+.env
+
+# Foldery budowania
+build/
+dist/
+*.spec
