@@ -24,3 +24,6 @@ Thumbs.db
 build/
 dist/
 *.spec
+
+# Folder lokalny dla plików tymczasowych
+local/
