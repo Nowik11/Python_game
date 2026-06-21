@@ -1,61 +1,187 @@
+import random
+from dataclasses import dataclass
+
 import pygame
-from Map.Characters.player import Player
-from Map.Objects.map_tile import MapTile, TileType
+from pymunk import Space
+
+from Levels.level import Level
+
+from Map.Entities.coin import Coin
+from Map.Entities.enemy import Enemy
+from Map.Entities.player import Player
+from Map.Entities.potion import Potion
+from Map.Objects.terrain import Terrain
+from Map.Projectiles.arrow import Arrow
+from Map.Projectiles.projectile import Projectile
+from Map.collision_types import CollisionTypes
 from Rendering import renderer
+from Settings.settings import Settings
 
-pygame.init()
 
-screen = pygame.display.set_mode((1600,900))
+@dataclass
+class Game:
 
-clock = pygame.time.Clock()
+    #game parameters
+    screen = None
+    clock = pygame.time.Clock()
+    is_running = False
+    is_paused = False
+    camera_position = pygame.Vector2(0, 0)
+    settings = Settings()
+    space = Space()
+    space.gravity = (0, 400)
+    dt = 0
+    keys = None
 
-is_running = True
+    #containers for entities, objects etc
 
-level_blueprint = [
-    "XXXXXXXXXXXXXXXXXXXXXXXXX",
-    "X.......................X",
-    "X.......................X",
-    "X.......................X",
-    "X.......XXXX............X",
-    "X.......................X",
-    "X.......................X",
-    "X...XXXX................X",
-    "X.......................X",
-    "X.........XXXX..........X",
-    "X.....................X.X",
-    "X.......................X",
-    "X....XX.........XXXXX...X",
-    "X.......................X",
-    "XXXXXXXXXXXXXXXXXXXXXXXXX"
-]
+    player = None
+    level = None
 
-TILE_SIZE = 32
-loaded_tiles = []
+    collectables = []
+    collectables_to_remove = []
 
-# Dynamiczne generowanie obiektów na podstawie matrycy znaków
-for row_index, row_data in enumerate(level_blueprint):
-    for col_index, char in enumerate(row_data):
-        if char == 'X':
-            pos_x = col_index * TILE_SIZE
-            pos_y = row_index * TILE_SIZE
-            # Dodawanie instancji kafelka do głównej listy
-            loaded_tiles.append(MapTile(pos_x, pos_y, TileType.GRASS))
+    enemies = []
 
-top_left_position = pygame.Vector2(0, 0)
+    projectiles = []
+    projectiles_to_remove = []
 
-player = Player(100,100)
+    #technical section to added stop object phasing,
+    accumulator = 0
+    step_time = 1/240
 
-while is_running:
 
-    dt = clock.tick(60) / 1000  # Delta time in seconds.
+    def setup_collision_handlers(self):
 
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            is_running = False
-    player.update(dt, loaded_tiles)
+        # Collision handler for player and collectable.
+        self.space.on_collision(
+            CollisionTypes.PLAYER.value,
+            CollisionTypes.COLLECTABLE.value,
+            begin=self.collect_collectable,
+        )
 
-    renderer.render(loaded_tiles, player, top_left_position, screen)
+        #Collision handler for player and enemy.
+        self.space.on_collision(
+            CollisionTypes.PLAYER.value,
+            CollisionTypes.ENEMY.value,
+            begin = self.hit_target
+        )
 
+        #Collision handler for projectiles and players
+        self.space.on_collision(
+            CollisionTypes.PLAYER.value,
+            CollisionTypes.PROJECTILE.value,
+            begin = self.hit_target
+        )
+
+        #Collision handler for projectiles and enemy
+        self.space.on_collision(
+            CollisionTypes.ENEMY.value,
+            CollisionTypes.PROJECTILE.value,
+            begin = self.hit_target
+        )
+
+        #Projectile hitting ground
+        self.space.on_collision(
+            CollisionTypes.PROJECTILE.value,
+            CollisionTypes.TILE.value,
+            begin = self.destroy_projectile
+
+        )
+    def destroy_projectile(self, arbiter, space, data):
+        projectile_shape, _ = arbiter.shapes
+        projectile = projectile_shape.sprite
+        if projectile in self.projectiles:
+            projectile.destroy()
+        arbiter.process_collision = False
+
+    def collect_collectable(self, arbiter, space, data):
+        _, collectable = arbiter.shapes
+        self.collectables_to_remove.append(collectable)
+        arbiter.process_collision = False
+
+    def hit_target(self, arbiter, space, data):
+        target_shape, damager_shape = arbiter.shapes
+        target = target_shape.sprite
+        damager = damager_shape.sprite
+
+        target.take_damage(damager.damage)
+        arbiter.process_collision = False
+
+        if isinstance(damager, Projectile):
+            damager.destroy()
+
+
+    def start(self):
+
+        pygame.init()
+        self.screen = pygame.display.set_mode((self.settings.screen_width, self.settings.screen_height))
+        self.is_running = True
+
+        self.player = Player((100,100), self)
+        self.level = Level("start", self)
+        pygame.display.set_caption("Dungeon Crawler")
+        pygame.key.set_repeat(int(1000/self.settings.fps))
+
+        self.setup_collision_handlers()
+
+        while self.is_running:
+
+            self.dt = self.clock.tick(self.settings.fps) / 1000  # Delta time in seconds.
+
+            self.accumulator += self.dt
+            while self.accumulator >= self.step_time:
+                self.space.step(self.step_time)
+                self.accumulator -= self.step_time
+
+            if self.is_paused:
+                continue
+
+            self.keys = pygame.key.get_pressed()
+
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    self.is_running = False
+
+            # Update player
+            self.player.update(self)
+
+            #Update collectables
+            for shape in self.collectables_to_remove:
+                shape.sprite.collect()
+
+            for collectable in self.collectables:
+                collectable.update(self)
+
+            #Update enemies
+            for enemy in self.enemies:
+                enemy.update(self)
+
+            #Update projectiles
+            for projectile in self.projectiles:
+                projectile.update(self)
+
+            if random.random() > 0.98:
+                self.add_projectile(Arrow(game=self, position=(100,100), velocity= (300,-100), damage=25))
+
+            print(self.player.health)
+
+            for enemy in self.enemies:
+                enemy.take_damage(0.1)
+
+            self.collectables_to_remove.clear()
+
+            # Render
+            renderer.render(self)
+
+    def add_collectable(self, collectable):
+        self.collectables.append(collectable)
+
+    def add_enemy(self, enemy):
+        self.enemies.append(enemy)
+
+    def add_projectile(self, projectile):
+        self.projectiles.append(projectile)
 
 
 
