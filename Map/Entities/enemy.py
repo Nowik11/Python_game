@@ -1,6 +1,10 @@
+import os
 import random
+import re
 
 import pymunk
+import pygame
+
 
 from Map.Entities import entity
 from Map.Entities.coin import Coin
@@ -29,8 +33,11 @@ class Enemy(entity.Entity):
         )
 
 
+
+
     def take_damage(self, amount):
         self.health -= amount
+        self.flash_damage()
         if self.health <= 0:
             self.die()
 
@@ -54,5 +61,9 @@ class Enemy(entity.Entity):
                     self.game.add_collectable(Potion(self.body.position, 1, self.game))
         self.game.space.remove(self.shape)
         self.game.enemies.remove(self)
+
     def attack(self, game):
         pass
+
+
+

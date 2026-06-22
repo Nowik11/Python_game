@@ -6,12 +6,8 @@ from pymunk import Space
 
 from Levels.level import Level
 
-from Map.Entities.coin import Coin
-from Map.Entities.enemy import Enemy
+
 from Map.Entities.player import Player
-from Map.Entities.potion import Potion
-from Map.Objects.terrain import Terrain
-from Map.Projectiles.arrow import Arrow
 from Map.Projectiles.projectile import Projectile
 from Map.collision_types import CollisionTypes
 from Rendering import renderer
@@ -120,6 +116,11 @@ class Game:
         target_shape, damager_shape = arbiter.shapes
         target = target_shape.sprite
         damager = damager_shape.sprite
+
+        # a projectile must not hit the entity that fired it
+        if getattr(damager, "owner", None) is target:
+            arbiter.process_collision = False
+            return
 
         target.take_damage(damager.damage)
         arbiter.process_collision = False
@@ -231,13 +232,12 @@ class Game:
         for projectile in self.projectiles:
             projectile.update(self)
 
-        if random.random() > 0.98:
-            self.add_projectile(Arrow(game=self, position=(100, 100), velocity=(300, -100), damage=25))
+            # if random.random() > 0.98:
+            #     self.add_projectile(Arrow(game=self, position=(100,100), velocity= (300,-100), damage=25))
+            #     self.add_projectile(Arrow(self,(700,100), velocity= (-300,-100), damage=25))
 
-        #print(self.player.health)
 
-        for enemy in self.enemies:
-            enemy.take_damage(0.1)
+
 
         self.collectables_to_remove.clear()
 
@@ -252,6 +252,12 @@ class Game:
 
     def add_projectile(self, projectile):
         self.projectiles.append(projectile)
+
+
+    def check_distance_to_player (self, enemy) -> float:
+        return ((self.player.body.position.x - enemy.body.position.x)**2 + (self.player.body.position.y-enemy.body.position.y)**2)**0.5
+
+
 
     def load_game_data(self):
         self.player = Player((100, 100), self)
