@@ -57,7 +57,7 @@ class Game:
     step_time = 1/240
 
     #menus handling
-    _game_state: GameState = GameState.MAIN_MENU
+    _game_state: GameState = None
     main_menu = None
     pause_menu = None
 
@@ -129,18 +129,22 @@ class Game:
             damager.destroy()
 
     def setup_menus(self):
-        self.main_menu = create_main_menu(self.screen, self.settings,
-                                          self.settings_update,
-                                          lambda: self.set_game_state(GameState.PLAYING)
-                                          )
+        self.main_menu = create_main_menu(
+            self.screen, self.settings, self.settings_update,
+            lambda:
+                self.set_game_state(GameState.PLAYING)
+            )
 
-        self.pause_menu = create_pause_menu(self.screen, self.settings,
-                                            self.settings_update,
-                                            lambda: (self.save_game_data,
-                                                     self.set_game_state(GameState.MAIN_MENU)
-                                                     ),
-                                            lambda: self.set_game_state(GameState.PLAYING)
-                                            )
+        self.pause_menu = create_pause_menu(
+            self.screen, self.settings, self.settings_update,
+            lambda: (
+                self.save_game_data,
+                self.set_game_state(GameState.MAIN_MENU)
+                ),
+            lambda:
+                self.set_game_state(GameState.PLAYING)
+            )
+
         self.set_game_state(GameState.MAIN_MENU)
 
     def set_game_state(self, state : GameState) -> None:
@@ -170,8 +174,6 @@ class Game:
         self.main_loop()
 
     def main_loop(self):
-
-        pygame.key.set_repeat(int(1000/self.settings.fps))
 
         self.is_running = True
         while self.is_running:

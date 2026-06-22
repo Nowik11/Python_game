@@ -52,5 +52,4 @@ def settings_menu(screen, settings, settings_update):
     settingsMenu.add.button(title="Keybinds", action=keybind_menu(screen, settings))
 
     settingsMenu.add.button(title="Save and return", action=apply_settings)
-    settingsMenu.add.button(title="Return", action=pm.events.BACK)
     return settingsMenu

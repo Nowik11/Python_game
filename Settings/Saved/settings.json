@@ -1,5 +1,5 @@
 {
-    "fps": 60,
+    "fps": 90,
     "is_fullscreen": false,
     "screen_width": 800,
     "screen_height": 600,
@@ -11,7 +11,6 @@
         "jump": "space",
         "attack": "q",
         "interact": "e",
-        "escape": "escape",
         "inventory": "i",
         "change_weapon_slot_up": "r",
         "change_weapon_slot_down": "f"

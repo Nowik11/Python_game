@@ -90,6 +90,5 @@ def keybind_menu(screen, settings):
     keybindMenu.add.label("")  # spacer
     keybindMenu.add.button("Reset to Defaults", reset_to_defaults)
     keybindMenu.add.button("Save and return", save)
-    keybindMenu.add.button("Return", pm.events.BACK)
 
     return keybindMenu

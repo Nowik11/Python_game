@@ -11,7 +11,6 @@ class Keymap:
     jump: int = pygame.K_SPACE
     attack: int = pygame.K_q
     interact: int = pygame.K_e
-    escape: int = pygame.K_ESCAPE
     inventory: int = pygame.K_i
     change_weapon_slot_up: int = pygame.K_r
     change_weapon_slot_down: int = pygame.K_f
