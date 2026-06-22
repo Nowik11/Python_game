@@ -1,4 +1,5 @@
-
+import os
+import re
 
 import pygame
 import pymunk
@@ -8,6 +9,10 @@ from Map.collision_types import CollisionTypes
 
 
 class Entity(pygame.sprite.Sprite):
+
+    #time when entity is red after being hurt
+    hurt_duration = 0.12
+
     def __init__(self, position, image_path, mass, friction, size, game):
         super().__init__()
 
@@ -38,18 +43,56 @@ class Entity(pygame.sprite.Sprite):
         self.game.space.add(self.body, self.shape)
 
         self.direction = Direction.RIGHT
+        self.is_attacking = False
+        self.hurt_time = 0            # >0 while flashing red from damage
+
+        self.attack_frames_right = []
+        self.attack_frames_left = []
 
     def update(self, game):
         self.rect.center = self.body.position
+        if self.hurt_time > 0:
+            self.hurt_time = max(0, self.hurt_time - game.dt)
         self.add_speed(game)
+
+
+        if self.is_attacking:
+            return
 
         if self.direction ==  Direction.RIGHT:
             self.image = self.image_right
         elif self.direction == Direction.LEFT:
             self.image = self.image_left
 
+    def flash_damage(self):
+
+        self.hurt_time = self.hurt_duration
+
+    def render_image(self):
+
+        if self.hurt_time <= 0:
+            return self.image
+        img = self.image.copy()
+        img.fill((255, 70, 70, 255), special_flags=pygame.BLEND_RGBA_MULT)  # dim green/blue, keep alpha
+        img.fill((150, 0, 0), special_flags=pygame.BLEND_RGB_ADD)           # push red up
+        return img
+
     def add_speed(self, game):
         pass
 
+    def load_attack_frames(self, path):
+
+        attack_reg = re.compile(fr".*_attack_.*")
+
+        for file in os.listdir(path):
+            if attack_reg.match(file):
+                try:
+                    self.attack_frames_right.append(pygame.image.load(f"{path}/{file}").convert_alpha())
+                except pygame.error as e:
+                    print(f"couldn't load {path + file}: {e}")
+
+        for attack_frame in self.attack_frames_right:
+            self.attack_frames_left.append(pygame.transform.flip(attack_frame, True, False)
+                                           )
 
 

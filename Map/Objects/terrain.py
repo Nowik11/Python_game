@@ -1,6 +1,5 @@
 from Map.Objects.map_object import MapObject
-import pymunk
-import pygame
+
 
 from Map.collision_types import CollisionTypes
 

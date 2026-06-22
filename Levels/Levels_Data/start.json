@@ -80,6 +80,45 @@
                   "move_borders": [0,10]
                 }
                 ]
+            },
+            {
+              "type":"wizard",
+              "positions" :[
+                [20,17]
+              ]
+            },
+             {
+              "type":"skeleton",
+              "positions" :[
+                [24,17]
+              ]
+            },
+             {
+              "type":"zombie",
+              "positions" :[
+                [0,17]
+              ]
             }
-    ]
+
+
+    ],
+
+  "decorations": [
+    {
+      "type" : "stalactite",
+      "positions" :
+      [
+        [2, 1],
+        [22, 1]
+      ]
+    },
+    {
+      "type" : "stalagmite",
+      "positions" :
+      [
+        [2, 17],
+        [22, 17]
+      ]
+    }
+  ]
 }
