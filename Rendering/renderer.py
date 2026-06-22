@@ -10,8 +10,6 @@ def render(game):
     render_coin(game.collectables, game.screen)
 
 
-    pygame.display.flip()
-
 def render_background(screen):
     screen.fill((135, 206, 235))  # Sky ( !!!temp!!! )
     # Draw other background elements here

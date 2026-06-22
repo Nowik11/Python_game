@@ -4,16 +4,16 @@
     "screen_width": 800,
     "screen_height": 600,
     "keymap": {
-        "move_left": "K_a",
-        "move_right": "K_d",
-        "look_up": "K_w",
-        "look_down": "K_s",
-        "jump": "K_SPACE",
-        "attack": "K_q",
-        "interact": "K_e",
-        "escape": "K_ESCAPE",
-        "inventory": "K_i",
-        "change_weapon_slot_up": "K_r",
-        "change_weapon_slot_down": "K_f"
+        "move_left": "a",
+        "move_right": "d",
+        "look_up": "w",
+        "look_down": "s",
+        "jump": "space",
+        "attack": "q",
+        "interact": "e",
+        "escape": "escape",
+        "inventory": "i",
+        "change_weapon_slot_up": "r",
+        "change_weapon_slot_down": "f"
     }
 }

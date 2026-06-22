@@ -1,8 +1,5 @@
 import pygame_menu as pm
-
-# Standard RGB colors
-BLACK = (0, 0, 0)
-WHITE = (255, 255, 255)
+from .keybind_menu import keybind_menu
 
 resolutions = [("800x600", (800,600)),
                ("1024x768", (1024,768)),
@@ -11,9 +8,8 @@ resolutions = [("800x600", (800,600)),
                ("1920x1080", (1920,1080))]
 
 
-def settings_menu(screen, settings):
+def settings_menu(screen, settings, settings_update):
 
-    # Helper to apply menu values back to the settings object
     def apply_settings():
         data = settingsMenu.get_input_data()
 
@@ -27,16 +23,16 @@ def settings_menu(screen, settings):
         settings.screen_height = res[0][1][1] if not res is None else settings.screen_height
 
         settings.save_settings()
+        settings_update()
+        settingsMenu.reset(1)
 
 
 
-    # Create menu sized to the screen
     settingsMenu = pm.Menu(title="Settings",
                            width=screen.get_width(),
                            height=screen.get_height(),
                            theme=pm.themes.THEME_DARK)
 
-    # FPS: range slider (exposes settings.fps)
     settingsMenu.add.range_slider(title="FPS",
                                   default= settings.fps/15,
                                   range_values=(2, 16),
@@ -44,7 +40,6 @@ def settings_menu(screen, settings):
                                   value_format=lambda x: str(15*int(x)),
                                   rangeslider_id="fps")
 
-    # Fullscreen toggle (exposes settings.is_fullscreen)
     settingsMenu.add.toggle_switch(title="Fullscreen",
                                    default=settings.is_fullscreen,
                                    toggleswitch_id="is_fullscreen")
@@ -54,9 +49,8 @@ def settings_menu(screen, settings):
                                                             (settings.screen_width, settings.screen_height)) ),
                                 dropselect_id="resolution")
 
-    # Apply and Back buttons
-    settingsMenu.add.button(title="Apply", action=apply_settings,
-                            font_color=WHITE)
-    settingsMenu.add.button(title="Back", action=pm.events.BACK,
-                            align=pm.locals.ALIGN_CENTER)
+    settingsMenu.add.button(title="Keybinds", action=keybind_menu(screen, settings))
+
+    settingsMenu.add.button(title="Save and return", action=apply_settings)
+    settingsMenu.add.button(title="Return", action=pm.events.BACK)
     return settingsMenu

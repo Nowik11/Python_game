@@ -65,7 +65,7 @@ class Settings:
                 'is_fullscreen': self.is_fullscreen,
                 'screen_width': self.screen_width,
                 'screen_height': self.screen_height,
-                'keymap': _convert_keymap_to_dict(self.keymap)
+                'keymap': self.keymap.to_dict()
             }
 
             # Write to JSON file
@@ -88,7 +88,7 @@ class Settings:
 
             # Create a new Keymap from the loaded data
             keymap_data = settings_data.get('keymap', {})
-            keymap = _convert_dict_to_keymap(keymap_data)
+            keymap = Keymap.from_dict(keymap_data)
 
             # Create and return Settings object
             settings = Settings(

@@ -1,0 +1,95 @@
+import pygame_menu as pm
+import pygame
+from typing_extensions import override
+
+from Settings.keymap import Keymap
+
+PROMPT_TEXT = "Press a key..."
+
+
+class RebindMenu(pm.Menu):
+    def __init__(self, *args, on_keybind_change=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._listening_action = None
+        self._on_keybind_change = on_keybind_change
+
+    def start_listening(self, action: str) -> None:
+        self._listening_action = action
+
+    @property
+    def is_listening(self) -> bool:
+        return self._listening_action is not None
+
+    @override
+    def update(self, events):
+        if self._listening_action is not None:
+            for event in events:
+                if event.type == pygame.KEYDOWN:
+                    action = self._listening_action
+                    self._listening_action = None
+                    if self._on_keybind_change is not None:
+                        self._on_keybind_change(action, event.key)
+
+                    events = [e for e in events if e is not event]
+                    break
+        return super().update(events)
+
+
+def keybind_menu(screen, settings):
+
+    def button_label(action: str) -> str:
+        readable = action.replace('_', ' ').title()
+        key_name = pygame.key.name(settings.keymap.get_key(action)).upper()
+        return f"{readable}: {key_name}"
+
+    def on_action_clicked(action: str) -> None:
+        if keybindMenu.is_listening:
+            return
+        keybindMenu.start_listening(action)
+        keybindMenu.get_widget(action).set_title(
+            f"{action.replace('_', ' ').title()}: {PROMPT_TEXT}"
+        )
+
+    def on_keybind_change(action: str, key_code: int) -> None:
+        print(key_code)
+        conflict = settings.keymap.find_action_for_key(key_code, exclude=action)
+
+        settings.keymap.set_key(action, key_code)
+        keybindMenu.get_widget(action).set_title(button_label(action))
+
+        if conflict is not None:
+            conflict_widget = keybindMenu.get_widget(conflict)
+            conflict_widget.set_title(f"{button_label(conflict)}  (conflict!)")
+
+    def save():
+        settings.save_settings()
+        keybindMenu.reset(1)
+
+    def reset_to_defaults():
+        defaults = Keymap()
+        for action in Keymap.action_names():
+            settings.keymap.set_key(action, defaults.get_key(action))
+            keybindMenu.get_widget(action).set_title(button_label(action))
+
+    keybindMenu = RebindMenu(
+        title="Keybindings",
+        width=screen.get_width(),
+        height=screen.get_height(),
+        theme=pm.themes.THEME_DARK,
+        on_keybind_change=on_keybind_change,
+    )
+
+    for action in Keymap.action_names():
+        keybindMenu.add.button(
+            button_label(action),
+            on_action_clicked,
+            action,
+            button_id=action,
+        )
+
+    keybindMenu.add.label("")  # spacer
+    keybindMenu.add.button("Reset to Defaults", reset_to_defaults)
+    keybindMenu.add.button("Save and return", save)
+    keybindMenu.add.button("Return", pm.events.BACK)
+
+    return keybindMenu
