@@ -7,9 +7,10 @@ from Map.collision_types import CollisionTypes
 
 
 class Projectile(Entity):
-    def __init__(self, game, position, velocity, image_path, size, damage):
+    def __init__(self, game, position, velocity, image_path, size, damage, owner=None):
 
         super().__init__(position,f"Map/Textures/projectiles/{image_path}", 1,1,size,game)
+        self.owner = owner          # entity that fired it; must not be hit by it
         self.body.velocity = (velocity[0], velocity[1])
 
         if self.body.velocity.x > 0 :
@@ -29,7 +30,8 @@ class Projectile(Entity):
 
     def destroy(self):
         self.game.space.remove(self.shape)
-        self.game.projectiles.remove(self)
+        if self in self.game.projectiles:
+            self.game.projectiles.remove(self)
 
 
 
