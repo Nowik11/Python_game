@@ -17,6 +17,9 @@ from Map.collision_types import CollisionTypes
 from Rendering import renderer
 from Settings.settings import Settings
 
+from Menus.pause_menu import pause_menu
+from Menus.main_menu import main_menu
+
 
 @dataclass
 class Game:
@@ -46,7 +49,7 @@ class Game:
     projectiles = []
     projectiles_to_remove = []
 
-    #technical section to added stop object phasing,
+    #technical section added to stop object phasing,
     accumulator = 0
     step_time = 1/240
 
@@ -111,20 +114,27 @@ class Game:
         if isinstance(damager, Projectile):
             damager.destroy()
 
-
-    def start(self):
+    def initialize(self):
+        self.settings = Settings.load_settings()
 
         pygame.init()
         self.screen = pygame.display.set_mode((self.settings.screen_width, self.settings.screen_height))
-        self.is_running = True
 
-        self.player = Player((100,100), self)
-        self.level = Level("start", self)
+        self.start_menu()
+
+    def start_menu(self):
+        main_menu(self.screen, self.settings)
+        self.load_game_data()
+        self.start()
+
+    def start(self):
+
         pygame.display.set_caption("Dungeon Crawler")
         pygame.key.set_repeat(int(1000/self.settings.fps))
 
         self.setup_collision_handlers()
 
+        self.is_running = True
         while self.is_running:
 
             self.dt = self.clock.tick(self.settings.fps) / 1000  # Delta time in seconds.
@@ -142,6 +152,11 @@ class Game:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.is_running = False
+                elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        pause_menu(self.screen, self.settings, self)
+                        self.clock.tick(self.settings.fps)
+                        continue
 
             # Update player
             self.player.update(self)
@@ -174,6 +189,9 @@ class Game:
             # Render
             renderer.render(self)
 
+        self.save_game_data()
+        self.start_menu()
+
     def add_collectable(self, collectable):
         self.collectables.append(collectable)
 
@@ -183,8 +201,9 @@ class Game:
     def add_projectile(self, projectile):
         self.projectiles.append(projectile)
 
+    def load_game_data(self):
+        self.player = Player((100, 100), self)
+        self.level = Level("start", self)
 
-
-
-
-
+    def save_game_data(self):
+        pass

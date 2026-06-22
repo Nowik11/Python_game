@@ -1,0 +1,19 @@
+{
+    "fps": 60,
+    "is_fullscreen": false,
+    "screen_width": 800,
+    "screen_height": 600,
+    "keymap": {
+        "move_left": "K_a",
+        "move_right": "K_d",
+        "look_up": "K_w",
+        "look_down": "K_s",
+        "jump": "K_SPACE",
+        "attack": "K_q",
+        "interact": "K_e",
+        "escape": "K_ESCAPE",
+        "inventory": "K_i",
+        "change_weapon_slot_up": "K_r",
+        "change_weapon_slot_down": "K_f"
+    }
+}
