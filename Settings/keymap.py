@@ -17,7 +17,6 @@ class Keymap:
 
     @classmethod
     def action_names(cls):
-        """Names of every rebindable action, in declaration order."""
         return [f.name for f in fields(cls)]
 
     def get_key(self, action: str) -> int:
@@ -27,7 +26,6 @@ class Keymap:
         setattr(self, action, key_code)
 
     def find_action_for_key(self, key_code: int, exclude: str | None = None) -> str | None:
-        """Return the action currently bound to key_code, if any (used to flag conflicts)."""
         for action in self.action_names():
             if action == exclude:
                 continue
@@ -46,5 +44,5 @@ class Keymap:
                 try:
                     keymap.set_key(action, pygame.key.key_code(key_name))
                 except ValueError:
-                    pass  # unknown key name in save file; keep the default
+                    pass
         return keymap
