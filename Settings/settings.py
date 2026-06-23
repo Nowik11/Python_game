@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 
 from Settings.keymap import Keymap
 
+settings_path = 'Settings/Saved/settings.json'
+
 @dataclass
 class Settings:
 
@@ -16,7 +18,7 @@ class Settings:
     screen_height: int = 600
     keymap : Keymap = field(default_factory=Keymap)
 
-    def save_settings(self,  filepath: str = 'Settings/Saved/settings.json'):
+    def save_settings(self,  filepath: str = settings_path):
         try:
             directory = os.path.dirname(filepath)
             if directory:
@@ -38,7 +40,7 @@ class Settings:
 
 
     @staticmethod
-    def load_settings(filepath: str = 'Settings/Saved/settings.json') -> 'Settings':
+    def load_settings(filepath: str = settings_path) -> 'Settings':
         try:
             if not os.path.exists(filepath):
                 print(f"Settings file not found at {filepath}, creating new settings with defaults")

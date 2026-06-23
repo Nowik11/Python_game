@@ -3,6 +3,9 @@ import pygame
 from typing_extensions import override
 
 from Settings.keymap import Keymap
+from .helper_functions import resize_buttons
+from .helper_functions import get_custom_theme
+from .helper_functions import add_filler_label
 
 class RebindMenu(pm.Menu):
     def __init__(self, *args, on_keybind_change=None, **kwargs):
@@ -81,7 +84,7 @@ def keybind_menu(screen, settings):
         title="Keybindings",
         width=screen.get_width(),
         height=screen.get_height(),
-        theme=pm.themes.THEME_DARK,
+        theme=get_custom_theme(),
         on_keybind_change=on_keybind_change,
     )
 
@@ -93,8 +96,9 @@ def keybind_menu(screen, settings):
             button_id=action,
         )
 
-    keybindMenu.add.label("")  # spacer
     keybindMenu.add.button("Reset to Defaults", reset_to_defaults)
     keybindMenu.add.button("Save and return", save)
+    add_filler_label(keybindMenu)
 
+    resize_buttons(keybindMenu)
     return keybindMenu

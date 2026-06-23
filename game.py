@@ -1,7 +1,7 @@
-import random
-from dataclasses import dataclass
-
 import pygame
+import os
+
+from dataclasses import dataclass
 from pymunk import Space
 
 from Levels.level import Level
@@ -39,6 +39,8 @@ class Game:
     dt = 0
     keys = None
 
+    save_file_path = None
+
     #containers for entities, objects etc
 
     player = None
@@ -57,11 +59,12 @@ class Game:
     step_time = 1/240
 
     #menus handling
-    _game_state: GameState = None
+    game_state: GameState = None
     main_menu = None
     pause_menu = None
-
-
+    frozen_frame = None
+    pause_overlay = None
+    
 
     def setup_collision_handlers(self):
 
@@ -130,15 +133,13 @@ class Game:
 
     def setup_menus(self):
         self.main_menu = create_main_menu(
-            self.screen, self.settings, self.settings_update,
-            lambda:
-                self.set_game_state(GameState.PLAYING)
+            self.screen, self.settings,
+            self.settings_update, self.load_game
             )
 
         self.pause_menu = create_pause_menu(
             self.screen, self.settings, self.settings_update,
             lambda: (
-                self.save_game_data,
                 self.set_game_state(GameState.MAIN_MENU)
                 ),
             lambda:
@@ -150,12 +151,18 @@ class Game:
     def set_game_state(self, state : GameState) -> None:
         if state == GameState.PAUSED:
             pygame.key.set_repeat(0)
-        if state == GameState.MAIN_MENU:
+            self.frozen_frame = self.screen.copy()
+            self.pause_overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
+            self.pause_overlay.fill((0,0,0,120))
+
+        elif state == GameState.MAIN_MENU:
             pygame.key.set_repeat(0)
-        if state == GameState.PLAYING:
+            self.frozen_frame = None
+
+        elif state == GameState.PLAYING:
             pygame.key.set_repeat(int(1000 / self.settings.fps))
 
-        self._game_state = state
+        self.game_state = state
 
     def initialize(self):
 
@@ -170,7 +177,7 @@ class Game:
         self.setup_collision_handlers()
 
         self.setup_menus()
-        self.load_game_data()
+        #self.load_game_data()
         self.main_loop()
 
     def main_loop(self):
@@ -187,23 +194,26 @@ class Game:
             for event in events:
                 if event.type == pygame.QUIT:
                     self.is_running = False
-                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and self._game_state == GameState.PLAYING:
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and self.game_state == GameState.PLAYING:
                     self.set_game_state(GameState.PAUSED)
 
 
-            if self._game_state == GameState.PLAYING:
+            if self.game_state == GameState.PLAYING:
                 self.game_update()
 
-            elif self._game_state == GameState.PAUSED:
+            elif self.game_state == GameState.PAUSED:
                 self.menu_update(self.pause_menu, events)
 
-            elif self._game_state == GameState.MAIN_MENU:
+            elif self.game_state == GameState.MAIN_MENU:
                 self.menu_update(self.main_menu, events)
 
             pygame.display.flip()
 
     def menu_update(self, menu, events):
         if menu.is_enabled():
+            if self.frozen_frame is not None:
+                self.screen.blit(self.frozen_frame, (0, 0))
+                self.screen.blit(self.pause_overlay, (0, 0))
             menu.get_current().update(events)
             menu.draw(self.screen)
 
@@ -255,17 +265,22 @@ class Game:
     def add_projectile(self, projectile):
         self.projectiles.append(projectile)
 
-
     def check_distance_to_player (self, enemy) -> float:
         return ((self.player.body.position.x - enemy.body.position.x)**2 + (self.player.body.position.y-enemy.body.position.y)**2)**0.5
 
 
+    def load_game(self, path):
+        self.save_file_path = path
+        
+        if os.path.isfile(path):
+            pass
+        else:
+            self.player = Player((100, 100), self)
+            self.level = Level("start", self)
 
-    def load_game_data(self):
-        self.player = Player((100, 100), self)
-        self.level = Level("start", self)
+        self.set_game_state(GameState.PLAYING)
 
-    def save_game_data(self):
+    def save_game(self):
         pass
 
     def settings_update(self):
