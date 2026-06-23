@@ -30,6 +30,11 @@ class Entity(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(center=position)
         self.game = game
 
+        # render interpolation: smooth out the variable number of fixed
+        # physics substeps that run per rendered frame
+        self.prev_position = position
+        self.render_position = position
+
         # pymunk physics attributes
 
         self.body = pymunk.Body(mass, pymunk.moment_for_box(mass, self.size))
@@ -44,13 +49,18 @@ class Entity(pygame.sprite.Sprite):
 
         self.direction = Direction.RIGHT
         self.is_attacking = False
-        self.hurt_time = 0            # >0 while flashing red from damage
+        self.hurt_time = 0
 
         self.attack_frames_right = []
         self.attack_frames_left = []
 
     def update(self, game):
-        self.rect.center = self.body.position
+
+        alpha = getattr(game, "alpha", 1.0)
+        px, py = self.prev_position
+        cx, cy = self.body.position
+        self.render_position = (px + (cx - px) * alpha, py + (cy - py) * alpha)
+        self.rect.center = self.render_position
         if self.hurt_time > 0:
             self.hurt_time = max(0, self.hurt_time - game.dt)
         self.add_speed(game)

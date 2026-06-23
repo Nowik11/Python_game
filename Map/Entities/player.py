@@ -9,6 +9,8 @@ from Map.Entities.direction import Direction
 from Map.Entities.entity import Entity
 from Map.Weapons.weapon import Weapon, ProjectileEmitted
 from Map.collision_types import CollisionTypes
+from Settings.keymap import Keymap
+from Settings.settings import Settings
 
 
 @dataclass
@@ -80,6 +82,7 @@ class Player(Entity):
         self.attack_elapsed = 0
         self.attack_cooldown = 0
         self.switch_cooldown = 0
+        self.interacted = False
 
 
         self.load_attack_frames("Map/Textures/warrior")
@@ -108,6 +111,8 @@ class Player(Entity):
         self.immunity_time = max(self.immunity_time - game.dt, 0)
         self.attack_cooldown = max(self.attack_cooldown - game.dt, 0)
         self.switch_cooldown = max(self.switch_cooldown - game.dt, 0)
+
+        self.interacted = False
 
         if self.is_attacking:
             self._advance_attack()
@@ -159,6 +164,9 @@ class Player(Entity):
             self.change_weapon(True)
         if game.keys[game.settings.keymap.change_weapon_slot_down]:
             self.change_weapon(False)
+        if game.keys[game.settings.keymap.interact]:
+
+            self.interacted = True
 
         self.body.velocity = (vx, vy)
 
@@ -166,6 +174,15 @@ class Player(Entity):
 
     def collect_coin(self, value):
         self.coinage += value
+
+    def pay(self, value) -> bool:
+
+        if self.coinage >= value:
+            self.coinage -= value
+            return True
+        else:
+            return False
+
 
     def heal(self, amount):
         self.health = min(self.health + amount, self.health_max)
@@ -180,6 +197,13 @@ class Player(Entity):
             if self.health <= 0:
                 self.die()
             self.immunity_time = 0.5
+
+    def increase_max_health(self, value):
+        self.health_max += value
+        self.health = self.health_max
+
+    def increase_dmg_mult(self,value):
+        self.damage_multiplier +=value
 
     def die(self):
         pass
