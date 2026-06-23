@@ -4,9 +4,6 @@ from typing_extensions import override
 
 from Settings.keymap import Keymap
 
-PROMPT_TEXT = "Press a key..."
-
-
 class RebindMenu(pm.Menu):
     def __init__(self, *args, on_keybind_change=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -46,20 +43,29 @@ def keybind_menu(screen, settings):
         if keybindMenu.is_listening:
             return
         keybindMenu.start_listening(action)
-        keybindMenu.get_widget(action).set_title(
-            f"{action.replace('_', ' ').title()}: {PROMPT_TEXT}"
-        )
+        keybindMenu.get_widget(action).set_title(f"{action.replace('_', ' ').title()}: Press a key...")
 
     def on_keybind_change(action: str, key_code: int) -> None:
-        print(key_code)
-        conflict = settings.keymap.find_action_for_key(key_code, exclude=action)
+        if key_code == pygame.K_ESCAPE:
+            keybindMenu.get_widget(action).set_title(button_label(action))
+            return
 
         settings.keymap.set_key(action, key_code)
         keybindMenu.get_widget(action).set_title(button_label(action))
+        conflict_checker()
 
-        if conflict is not None:
-            conflict_widget = keybindMenu.get_widget(conflict)
-            conflict_widget.set_title(f"{button_label(conflict)}  (conflict!)")
+    def conflict_checker():
+        for action in Keymap.action_names():
+            key = settings.keymap.get_key(action)
+            conflict = settings.keymap.find_action_for_key(key, exclude=action)
+
+            widget = keybindMenu.get_widget(action)
+            if conflict is not None:
+                widget._font_color = (255,0,0)
+                widget._font_selected_color = (255,0,0)
+            else:
+                widget._font_color = (255, 255, 255)
+                widget._font_selected_color = (255, 255, 255)
 
     def save():
         settings.save_settings()
