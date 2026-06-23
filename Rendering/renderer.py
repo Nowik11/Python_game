@@ -1,8 +1,15 @@
+
 import pygame
+
+from Map.Objects.Interactables.pedestal import Pedestal
+from Rendering import camera
+from Settings.settings import Settings
 
 _coin_image = None
 _coin_font = None
-
+_small_coin_image = None
+_small_coin_font = None
+_background = None
 
 def _get_coin_image():
 
@@ -21,49 +28,92 @@ def _get_coin_font():
         _coin_font = pygame.font.SysFont(None, _get_coin_image().get_height())
     return _coin_font
 
+def _get_small_coin_font():
+    global _small_coin_font
+    if _small_coin_font is None:
+        if not pygame.font.get_init():
+            pygame.font.init()
+        _small_coin_font = pygame.font.SysFont(None, _get_coin_image().get_height())
+    return _small_coin_font
+
+def _get_small_coin_image():
+    global _small_coin_image
+    if _small_coin_image is None:
+        img = pygame.image.load("Map/Textures/coins/coin_gold.png").convert_alpha()
+        _small_coin_image = pygame.transform.scale(img, (img.get_width() * 2, img.get_height() * 2))
+
+    return _small_coin_image
+
+def _get_background_image(screen_size):
+    global _background
+    if _background is None:
+        _background = pygame.image.load("Map/Textures/backgrounds/background.png").convert_alpha()
+    if _background.get_size() != screen_size:
+        _background = pygame.transform.scale(_background, screen_size)
+    return _background
 
 def render(game):
-    render_background(game.screen)
-    render_terrain(game.screen, game.level.terrain)
-    render_decorations(game.level.decorations, game.screen)
-    render_enemies(game.enemies, game.screen)
-    render_player(game.player, game.screen)
-    render_projectiles(game.projectiles, game.screen)
-    render_coin(game.collectables, game.screen)
-    render_player_gui(game, game.screen)
+    camera = game.camera
+    render_background(game.screen, game.screen.get_size())
+    render_terrain(game.screen, game.level.terrain, camera)
+    render_interactables(game.level.interactables, game.screen, camera)
+    render_decorations(game.level.decorations, game.screen, camera)
+    render_level_switches(game.level.level_switches, game.screen, camera)
+    render_enemies(game.enemies, game.screen, camera)
+    render_player(game.player, game.screen, camera)
+    render_projectiles(game.projectiles, game.screen, camera)
+    render_coin(game.collectables, game.screen, camera)
+    render_player_hud(game, game.screen)
 
 
-def render_background(screen):
-    screen.fill((135, 206, 235))  # Sky ( !!!temp!!! )
+def render_background(screen, size):
+    b = _get_background_image(size)
+    screen.blit(b,b.get_rect())
 
 
-def render_terrain(screen, loaded_tiles):
+def render_terrain(screen, loaded_tiles, cam):
 
     for tile in loaded_tiles:
-        screen.blit(tile.image, tile.rect)
+        screen.blit(tile.image, cam.apply(tile.rect))
 
 
 
-def render_player(player, screen):
-    screen.blit(player.render_image(), player.rect)
+def render_player(player, screen, cam):
+    img = player.render_image()
+    screen.blit(img, img.get_rect(center=cam.apply_point(player.render_position)))
 
-def render_coin(coins, screen):
+def render_coin(coins, screen,cam):
     for coin in coins:
-        screen.blit(coin.image, coin.rect)
+        screen.blit(coin.image, coin.image.get_rect(center=cam.apply_point(coin.render_position)))
 
-def render_enemies(enemies, screen):
+def render_enemies(enemies, screen, cam):
     for enemy in enemies:
-        screen.blit(enemy.render_image(), enemy.rect)
+        img = enemy.render_image()
+        screen.blit(img, img.get_rect(center=cam.apply_point(enemy.render_position)))
 
-def render_projectiles(projectiles, screen):
+def render_projectiles(projectiles, screen,cam):
     for projectile in projectiles:
-        screen.blit(projectile.image, projectile.rect)
+        screen.blit(projectile.image, projectile.image.get_rect(center=cam.apply_point(projectile.render_position)))
 
-def render_decorations(decorations, screen):
+def render_decorations(decorations, screen, cam):
     for decoration in decorations:
-        screen.blit(decoration.image, decoration.rect)
+        screen.blit(decoration.image, cam.apply(decoration.rect))
 
-def render_player_gui(game, screen):
+def render_interactables(interactables, screen,cam):
+    for interactable in interactables:
+        screen.blit(interactable.image, cam.apply(interactable.rect))
+        if interactable.active:
+
+            if isinstance(interactable, Pedestal):
+                coin = _get_small_coin_image()
+                rect = coin.get_rect(center=(interactable.rect.centerx, interactable.rect.centery - 24))
+                screen.blit(coin, cam.apply(rect))
+
+                text = _get_small_coin_font().render(str(interactable.cost), True, (0, 0, 0))
+                screen.blit(text, cam.apply(text.get_rect(center=rect.center)))
+
+
+def render_player_hud(game, screen):
     render_health(game.player.health,game.player.health_max, screen)
     render_coinage(game.player.coinage, screen)
 
@@ -99,4 +149,7 @@ def render_coinage(coinage, screen):
 
     text = _get_coin_font().render(str(coinage), True, (0, 0, 0))
     screen.blit(text, text.get_rect(center=rect.center))
-   
+
+def render_level_switches(level_switches, screen,cam):
+    for level_switch in level_switches:
+        screen.blit(level_switch.image, cam.apply(level_switch.rect))

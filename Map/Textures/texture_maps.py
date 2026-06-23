@@ -38,5 +38,11 @@ class TextureMap:
 
     }
 
+    interactables = {
+        "pedestal_heart" : "pedestals/pedestal_heart.png" ,
+        "pedestal_sword" : "pedestals/pedestal_sword.png" ,
+        "pedestal_empty" : "pedestals/pedestal_empty.png" ,
+    }
+
 
 
