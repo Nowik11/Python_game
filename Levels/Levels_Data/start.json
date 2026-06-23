@@ -1,6 +1,6 @@
 {
-    "height" : 19,
-    "width" : 25,
+    "height" : 32,
+    "width" : 32,
     "block_size" : 32,
     "terrain" :
           [
@@ -40,8 +40,6 @@
               "positions" :
               [
                 [0, 18],
-                [1, 18],
-                [2, 18],
                 [3, 18],
                 [4, 18],
                 [5, 18],
@@ -119,6 +117,29 @@
         [2, 17],
         [22, 17]
       ]
+    }
+  ],
+  "interactables" : [
+    {
+      "type": "pedestal",
+      "subtype" : "heart",
+      "parameters" :
+              [
+                {
+                  "position" : [24, 17],
+                  "cost_range" : [10,15],
+                  "boost_value" : 25
+                }
+              ]
+    }
+  ],
+  "level_switches" : [
+    {
+      "position" : [1,18],
+      "is_vertical" : false,
+      "destination_lvl" : "start",
+      "player_pos" : [4 , 4],
+      "reverse" : false
     }
   ]
 }

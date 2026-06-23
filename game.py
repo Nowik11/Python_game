@@ -2,7 +2,7 @@ import random
 from dataclasses import dataclass
 
 import pygame
-from pymunk import Space
+from pymunk import Space, space
 
 from Levels.level import Level
 
@@ -11,6 +11,7 @@ from Map.Entities.player import Player
 from Map.Projectiles.projectile import Projectile
 from Map.collision_types import CollisionTypes
 from Rendering import renderer
+from Rendering.camera import Camera
 from Settings.settings import Settings
 
 from Menus.pause_menu import create_pause_menu
@@ -32,7 +33,7 @@ class Game:
     clock = pygame.time.Clock()
     is_running = False
     is_paused = False
-    camera_position = pygame.Vector2(0, 0)
+    camera = None
     settings = Settings()
     space = Space()
     space.gravity = (0, 400)
@@ -54,15 +55,16 @@ class Game:
 
     #technical section added to stop object phasing,
     accumulator = 0
+    alpha = 0
     step_time = 1/240
 
     #menus handling
     _game_state: GameState = None
     main_menu = None
     pause_menu = None
+    change_level_stats = None
 
-
-
+    ### COLLISION HANDLING SECTION ###
     def setup_collision_handlers(self):
 
         # Collision handler for player and collectable.
@@ -100,6 +102,48 @@ class Game:
             begin = self.destroy_projectile
 
         )
+
+        self.space.on_collision(
+            CollisionTypes.PROJECTILE.value,
+            CollisionTypes.LEVEL_SWITCH.value,
+            begin=self.destroy_projectile
+
+        )
+
+        #Player interaction with interactables
+        self.space.on_collision(
+            CollisionTypes.PLAYER.value,
+            CollisionTypes.INTERACTABLE.value,
+            pre_solve = self.interact
+
+        )
+
+        #Player interaction with level switch
+        self.space.on_collision(
+            CollisionTypes.PLAYER.value,
+            CollisionTypes.LEVEL_SWITCH.value,
+            begin= self.switch_level
+        )
+
+    def switch_level(self, arbiter, space, data):
+
+        level_switch = arbiter.shapes[1].sprite
+
+        self.change_level_stats = (level_switch.destination_level, level_switch.player_spawn_position)
+
+        arbiter.process_collision = False
+
+    def interact(self, arbiter, space, data):
+        player_shape = arbiter.shapes[0]
+        interactable_shape = arbiter.shapes[1]
+        player = player_shape.sprite
+        interactable = interactable_shape.sprite
+
+        if player.interacted :
+            interactable.interact(self)
+
+        arbiter.process_collision = False
+
     def destroy_projectile(self, arbiter, space, data):
         projectile_shape, _ = arbiter.shapes
         projectile = projectile_shape.sprite
@@ -127,6 +171,8 @@ class Game:
 
         if isinstance(damager, Projectile):
             damager.destroy()
+
+    ### SETUP SECTION ###
 
     def setup_menus(self):
         self.main_menu = create_main_menu(
@@ -160,12 +206,15 @@ class Game:
     def initialize(self):
 
         pygame.init()
+
+        self.settings = Settings.load_settings()
+
         self.screen = pygame.display.set_mode(
             (self.settings.screen_width, self.settings.screen_height)
         )
         pygame.display.set_caption("Dungeon Crawler")
 
-        self.settings = Settings.load_settings()
+        self.camera = Camera((self.settings.screen_width, self.settings.screen_height))
 
         self.setup_collision_handlers()
 
@@ -173,12 +222,36 @@ class Game:
         self.load_game_data()
         self.main_loop()
 
+    ### Level loading
+    def change_level(self, name, player_pos):
+        self.collectables = []
+        self.collectables_to_remove = []
+
+        self.enemies = []
+
+        self.projectiles = []
+        self.projectiles_to_remove = []
+
+        self.space.remove(*self.space.bodies, *self.space.shapes, *self.space.constraints)
+
+
+        try:
+            self.level = Level(name, self)
+            self.player.body.position = (player_pos[0] * self.level.block_size, player_pos[1] * self.level.block_size)
+            self.space.add(self.player.body, self.player.shape)
+        except ValueError:
+            print("error")
+
+
+    ### GAME LOOP ###
+
     def main_loop(self):
 
         self.is_running = True
         while self.is_running:
 
             self.dt = self.clock.tick(self.settings.fps) / 1000  # Delta time in seconds.
+
             events = pygame.event.get()
 
             if self.is_paused: #Not sure if it's safe to delete
@@ -211,8 +284,12 @@ class Game:
 
         self.accumulator += self.dt
         while self.accumulator >= self.step_time:
+            self._snapshot_positions()      # remember state before this step for interpolation
             self.space.step(self.step_time)
             self.accumulator -= self.step_time
+
+        # fraction into the next physics step; used to interpolate rendered positions
+        self.alpha = self.accumulator / self.step_time
 
         self.keys = pygame.key.get_pressed()
 
@@ -234,17 +311,27 @@ class Game:
         for projectile in self.projectiles:
             projectile.update(self)
 
-            # if random.random() > 0.98:
-            #     self.add_projectile(Arrow(game=self, position=(100,100), velocity= (300,-100), damage=25))
-            #     self.add_projectile(Arrow(self,(700,100), velocity= (-300,-100), damage=25))
-
-
-
-
         self.collectables_to_remove.clear()
+
+        # Move camera (follow the interpolated render position so it matches what is drawn)
+        self.camera.follow(self.player.render_position, self.level.size_px)
 
         # Render
         renderer.render(self)
+
+        if self.change_level_stats is not None:
+            self.change_level(self.change_level_stats[0], self.change_level_stats[1])
+            self.change_level_stats = None
+
+    def _snapshot_positions(self):
+        # store the pre-step position of every moving sprite for render interpolation
+        self.player.prev_position = self.player.body.position
+        for enemy in self.enemies:
+            enemy.prev_position = enemy.body.position
+        for projectile in self.projectiles:
+            projectile.prev_position = projectile.body.position
+        for collectable in self.collectables:
+            collectable.prev_position = collectable.body.position
 
     def add_collectable(self, collectable):
         self.collectables.append(collectable)
@@ -259,7 +346,7 @@ class Game:
     def check_distance_to_player (self, enemy) -> float:
         return ((self.player.body.position.x - enemy.body.position.x)**2 + (self.player.body.position.y-enemy.body.position.y)**2)**0.5
 
-
+    ### SAVING GAME ###
 
     def load_game_data(self):
         self.player = Player((100, 100), self)
