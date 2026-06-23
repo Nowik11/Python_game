@@ -13,6 +13,16 @@ from Map.collision_types import CollisionTypes
 from Rendering import renderer
 from Settings.settings import Settings
 
+from Menus.pause_menu import create_pause_menu
+from Menus.main_menu import create_main_menu
+
+from enum import Enum, auto
+
+class GameState(Enum):
+    MAIN_MENU = auto()
+    PLAYING = auto()
+    PAUSED = auto()
+
 
 @dataclass
 class Game:
@@ -42,9 +52,15 @@ class Game:
     projectiles = []
     projectiles_to_remove = []
 
-    #technical section to added stop object phasing,
+    #technical section added to stop object phasing,
     accumulator = 0
     step_time = 1/240
+
+    #menus handling
+    _game_state: GameState = None
+    main_menu = None
+    pause_menu = None
+
 
 
     def setup_collision_handlers(self):
@@ -112,55 +128,111 @@ class Game:
         if isinstance(damager, Projectile):
             damager.destroy()
 
+    def setup_menus(self):
+        self.main_menu = create_main_menu(
+            self.screen, self.settings, self.settings_update,
+            lambda:
+                self.set_game_state(GameState.PLAYING)
+            )
 
-    def start(self):
+        self.pause_menu = create_pause_menu(
+            self.screen, self.settings, self.settings_update,
+            lambda: (
+                self.save_game_data,
+                self.set_game_state(GameState.MAIN_MENU)
+                ),
+            lambda:
+                self.set_game_state(GameState.PLAYING)
+            )
+
+        self.set_game_state(GameState.MAIN_MENU)
+
+    def set_game_state(self, state : GameState) -> None:
+        if state == GameState.PAUSED:
+            pygame.key.set_repeat(0)
+        if state == GameState.MAIN_MENU:
+            pygame.key.set_repeat(0)
+        if state == GameState.PLAYING:
+            pygame.key.set_repeat(int(1000 / self.settings.fps))
+
+        self._game_state = state
+
+    def initialize(self):
 
         pygame.init()
-        self.screen = pygame.display.set_mode((self.settings.screen_width, self.settings.screen_height))
-        self.is_running = True
-
-        self.player = Player((100,100), self)
-        self.level = Level("start", self)
+        self.screen = pygame.display.set_mode(
+            (self.settings.screen_width, self.settings.screen_height)
+        )
         pygame.display.set_caption("Dungeon Crawler")
-        pygame.key.set_repeat(int(1000/self.settings.fps))
+
+        self.settings = Settings.load_settings()
 
         self.setup_collision_handlers()
 
+        self.setup_menus()
+        self.load_game_data()
+        self.main_loop()
+
+    def main_loop(self):
+
+        self.is_running = True
         while self.is_running:
 
             self.dt = self.clock.tick(self.settings.fps) / 1000  # Delta time in seconds.
+            events = pygame.event.get()
 
-            self.accumulator += self.dt
-            while self.accumulator >= self.step_time:
-                self.space.step(self.step_time)
-                self.accumulator -= self.step_time
-
-            if self.is_paused:
+            if self.is_paused: #Not sure if it's safe to delete
                 continue
 
-            self.keys = pygame.key.get_pressed()
-
-            for event in pygame.event.get():
+            for event in events:
                 if event.type == pygame.QUIT:
                     self.is_running = False
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and self._game_state == GameState.PLAYING:
+                    self.set_game_state(GameState.PAUSED)
 
-            # Update player
-            self.player.update(self)
 
-            #Update collectables
-            for shape in self.collectables_to_remove:
-                shape.sprite.collect()
+            if self._game_state == GameState.PLAYING:
+                self.game_update()
 
-            for collectable in self.collectables:
-                collectable.update(self)
+            elif self._game_state == GameState.PAUSED:
+                self.menu_update(self.pause_menu, events)
 
-            #Update enemies
-            for enemy in self.enemies:
-                enemy.update(self)
+            elif self._game_state == GameState.MAIN_MENU:
+                self.menu_update(self.main_menu, events)
 
-            #Update projectiles
-            for projectile in self.projectiles:
-                projectile.update(self)
+            pygame.display.flip()
+
+    def menu_update(self, menu, events):
+        if menu.is_enabled():
+            menu.get_current().update(events)
+            menu.draw(self.screen)
+
+    def game_update(self):
+
+        self.accumulator += self.dt
+        while self.accumulator >= self.step_time:
+            self.space.step(self.step_time)
+            self.accumulator -= self.step_time
+
+        self.keys = pygame.key.get_pressed()
+
+        # Update player
+        self.player.update(self)
+
+        # Update collectables
+        for shape in self.collectables_to_remove:
+            shape.sprite.collect()
+
+        for collectable in self.collectables:
+            collectable.update(self)
+
+        # Update enemies
+        for enemy in self.enemies:
+            enemy.update(self)
+
+        # Update projectiles
+        for projectile in self.projectiles:
+            projectile.update(self)
 
             # if random.random() > 0.98:
             #     self.add_projectile(Arrow(game=self, position=(100,100), velocity= (300,-100), damage=25))
@@ -169,10 +241,10 @@ class Game:
 
 
 
-            self.collectables_to_remove.clear()
+        self.collectables_to_remove.clear()
 
-            # Render
-            renderer.render(self)
+        # Render
+        renderer.render(self)
 
     def add_collectable(self, collectable):
         self.collectables.append(collectable)
@@ -189,5 +261,12 @@ class Game:
 
 
 
+    def load_game_data(self):
+        self.player = Player((100, 100), self)
+        self.level = Level("start", self)
 
+    def save_game_data(self):
+        pass
 
+    def settings_update(self):
+        pass

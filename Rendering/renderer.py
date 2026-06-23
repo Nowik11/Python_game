@@ -33,8 +33,6 @@ def render(game):
     render_player_gui(game, game.screen)
 
 
-    pygame.display.flip()
-
 def render_background(screen):
     screen.fill((135, 206, 235))  # Sky ( !!!temp!!! )
 
@@ -96,7 +94,7 @@ def render_health(health,max_health, screen):
 
 def render_coinage(coinage, screen):
     coin = _get_coin_image()
-    rect = coin.get_rect(center=(screen.width - 50, 50))
+    rect = coin.get_rect(center=(screen.get_width() - 50, 50))
     screen.blit(coin, rect)
 
     text = _get_coin_font().render(str(coinage), True, (0, 0, 0))
