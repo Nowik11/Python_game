@@ -7,6 +7,9 @@ from paths import resource_path
 
 
 class LevelSwitch(MapObject):
+    """
+    Object that allows player to travel between levels
+    """
     def __init__(self, position, destination_level, player_spawn_position, space, is_vertical, reverse):
 
         if is_vertical:
