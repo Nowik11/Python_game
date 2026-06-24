@@ -10,7 +10,7 @@ from Map.collision_types import CollisionTypes
 
 
 class Coin(entity.Entity):
-    def __init__(self, position, value ,game):
+    def __init__(self, position, value, game ):
         if value == 1:
             image_path = "Map/Textures/coins/coin_bronze.png"
         elif value == 5:
@@ -21,7 +21,6 @@ class Coin(entity.Entity):
             raise ValueError("Invalid Coin value")
         super().__init__(position, image_path,0.1, 0.5, (8, 8), game)
         self.value = value
-        self.game = game
         self.shape.collision_type = CollisionTypes.COLLECTABLE.value
         self.shape.collision_radius = 2
         self.shape.elasticity = 0.4
@@ -34,8 +33,8 @@ class Coin(entity.Entity):
 
 
 
-    def collect(self):
-        self.game.player.collect_coin(self.value)
-        self.game.space.remove(self.shape)
-        self.game.collectables.remove(self)
+    def collect(self,player,space,collectables):
+        player.collect_coin(self.value)
+        space.remove(self.shape)
+        collectables.remove(self)
 

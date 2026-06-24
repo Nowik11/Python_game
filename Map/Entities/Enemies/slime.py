@@ -8,7 +8,7 @@ from Map.Entities.enemy import Enemy
 class Slime(Enemy):
 
     def __init__(self, position, move_borders, game):
-        super().__init__(position, 'slime/slime_idle.png', 1, 0.5, (32, 32), game, 20, 10,  0,50,1)
+        super().__init__(position, 'slime/slime_idle.png', 1, 0.5, (24, 32), game, 20, 10,  0,50,1)
 
         self.move_borders = move_borders
 

@@ -5,6 +5,7 @@ import json
 from dataclasses import dataclass
 from pymunk import Space, space
 
+from Game.collision_handler import CollisionHandler
 from Levels.level import Level
 
 
@@ -14,6 +15,7 @@ from Map.collision_types import CollisionTypes
 from Rendering import renderer
 from Rendering.camera import Camera
 from Settings.settings import Settings
+from paths import resource_path
 
 from Menus.pause_menu import create_pause_menu
 from Menus.main_menu import create_main_menu
@@ -73,7 +75,7 @@ class Game:
     #technical section added to stop object phasing,
     accumulator = 0
     alpha = 0
-    step_time = 1/240
+    step_time_mult = 0.125
 
     #menus handling
     game_state: GameState = None
@@ -84,113 +86,7 @@ class Game:
 
     change_level_stats = None
 
-    ### COLLISION HANDLING SECTION ###
-    def setup_collision_handlers(self):
-
-        # Collision handler for player and collectable.
-        self.space.on_collision(
-            CollisionTypes.PLAYER.value,
-            CollisionTypes.COLLECTABLE.value,
-            begin=self.collect_collectable,
-        )
-
-        #Collision handler for player and enemy.
-        self.space.on_collision(
-            CollisionTypes.PLAYER.value,
-            CollisionTypes.ENEMY.value,
-            begin = self.hit_target
-        )
-
-        #Collision handler for projectiles and players
-        self.space.on_collision(
-            CollisionTypes.PLAYER.value,
-            CollisionTypes.PROJECTILE.value,
-            begin = self.hit_target
-        )
-
-        #Collision handler for projectiles and enemy
-        self.space.on_collision(
-            CollisionTypes.ENEMY.value,
-            CollisionTypes.PROJECTILE.value,
-            begin = self.hit_target
-        )
-
-        #Projectile hitting ground
-        self.space.on_collision(
-            CollisionTypes.PROJECTILE.value,
-            CollisionTypes.TILE.value,
-            begin = self.destroy_projectile
-
-        )
-
-        self.space.on_collision(
-            CollisionTypes.PROJECTILE.value,
-            CollisionTypes.LEVEL_SWITCH.value,
-            begin=self.destroy_projectile
-
-        )
-
-        #Player interaction with interactables
-        self.space.on_collision(
-            CollisionTypes.PLAYER.value,
-            CollisionTypes.INTERACTABLE.value,
-            pre_solve = self.interact
-
-        )
-
-        #Player interaction with level switch
-        self.space.on_collision(
-            CollisionTypes.PLAYER.value,
-            CollisionTypes.LEVEL_SWITCH.value,
-            begin= self.switch_level
-        )
-
-    def switch_level(self, arbiter, space, data):
-
-        level_switch = arbiter.shapes[1].sprite
-
-        self.change_level_stats = (level_switch.destination_level, level_switch.player_spawn_position)
-
-        arbiter.process_collision = False
-
-    def interact(self, arbiter, space, data):
-        player_shape = arbiter.shapes[0]
-        interactable_shape = arbiter.shapes[1]
-        player = player_shape.sprite
-        interactable = interactable_shape.sprite
-
-        if player.interacted :
-            interactable.interact(self)
-
-        arbiter.process_collision = False
-
-    def destroy_projectile(self, arbiter, space, data):
-        projectile_shape, _ = arbiter.shapes
-        projectile = projectile_shape.sprite
-        if projectile in self.projectiles:
-            projectile.destroy()
-        arbiter.process_collision = False
-
-    def collect_collectable(self, arbiter, space, data):
-        _, collectable = arbiter.shapes
-        self.collectables_to_remove.append(collectable)
-        arbiter.process_collision = False
-
-    def hit_target(self, arbiter, space, data):
-        target_shape, damager_shape = arbiter.shapes
-        target = target_shape.sprite
-        damager = damager_shape.sprite
-
-        # a projectile must not hit the entity that fired it
-        if getattr(damager, "owner", None) is target:
-            arbiter.process_collision = False
-            return
-
-        target.take_damage(damager.damage)
-        arbiter.process_collision = False
-
-        if isinstance(damager, Projectile):
-            damager.destroy()
+    collision_handler = None
 
     ### SETUP SECTION ###
 
@@ -248,6 +144,13 @@ class Game:
         self.setup_main_menu()
         self.setup_pause_menu()
 
+    def set_window_icon(self):
+        try:
+            icon = pygame.image.load(resource_path("Map/Textures/icon.png"))
+            pygame.display.set_icon(icon)
+        except (pygame.error, FileNotFoundError) as e:
+            print(f"Couldn't load window icon: {e}")
+
     def initialize(self):
 
         pygame.init()
@@ -256,12 +159,14 @@ class Game:
 
         self.settings = Settings.load_settings()
 
+        self.set_window_icon()
         self.initialize_settings()
         pygame.display.set_caption("Dungeon Crawler")
 
         self.camera = Camera((self.settings.screen_width, self.settings.screen_height))
 
-        self.setup_collision_handlers()
+        self.collision_handler = CollisionHandler(self)
+        self.collision_handler.setup_collision_handlers()
 
         #self.setup_menus()
         self.set_game_state(GameState.MAIN_MENU)
@@ -314,8 +219,6 @@ class Game:
 
             events = pygame.event.get()
 
-            if self.is_paused: #Not sure if it's safe to delete
-                continue
 
             for event in events:
                 #print(event)
@@ -349,13 +252,14 @@ class Game:
     def game_update(self):
 
         self.accumulator += self.dt
-        while self.accumulator >= self.step_time:
+        step_time = self.step_time_mult / self.settings.fps
+        while self.accumulator >= step_time:
             self._snapshot_positions()      # remember state before this step for interpolation
-            self.space.step(self.step_time)
-            self.accumulator -= self.step_time
+            self.space.step(step_time)
+            self.accumulator -= step_time
 
         # fraction into the next physics step; used to interpolate rendered positions
-        self.alpha = self.accumulator / self.step_time
+        self.alpha = self.accumulator / step_time
 
         self.gather_input()
 
@@ -364,7 +268,7 @@ class Game:
 
         # Update collectables
         for shape in self.collectables_to_remove:
-            shape.sprite.collect()
+            shape.sprite.collect(self.player,self.space,self.collectables)
 
         for collectable in self.collectables:
             collectable.update(self)
@@ -413,9 +317,9 @@ class Game:
                 state.move_right = True
 
             axis_y = pad.get_axis(1)
-            if axis_y < -0.3:
+            if axis_y < -0.8:
                 state.look_down = True
-            elif axis_y > 0.3:
+            elif axis_y > 0.8:
                 state.look_up = True
 
             r_trigger = pad.get_axis(5)
@@ -469,11 +373,11 @@ class Game:
                     self.player = Player.from_dict(save_file_data.get('player_data'), self)
             except Exception as e:
                 print(e)
-                self.player = Player((100, 100), self)
-                self.level = Level("start", self)
+                self.player = Player((32, 96), self)
+                self.level = Level("level0", self)
         else:
-            self.player = Player((100, 100), self)
-            self.level = Level("start", self)
+            self.player = Player((32, 96), self)
+            self.level = Level("level0", self)
 
         self.set_game_state(GameState.PLAYING)
 

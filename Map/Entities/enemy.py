@@ -10,6 +10,7 @@ from Map.Entities import entity
 from Map.Entities.coin import Coin
 from Map.Entities.direction import Direction
 from Map.Entities.potion import Potion
+from Map.Projectiles.melee import Melee
 from Map.collision_types import CollisionTypes
 
 
@@ -18,6 +19,9 @@ class Enemy(entity.Entity):
     def __init__(self, position, image_path, mass,friction, size, game, health, damage, jump_speed, movement_speed, num_to_drop):
         super().__init__(position, 'Map/Textures/enemies/' +image_path, mass,friction,size, game)
 
+        self.sight_range = 0
+        self.attack_range = 0
+        self.to_next_attack = 0
         self.health_max = health
         self.health = health
         self.damage = damage
@@ -60,10 +64,42 @@ class Enemy(entity.Entity):
                 else:
                     self.game.add_collectable(Potion(self.body.position, 1, self.game))
         self.game.space.remove(self.shape)
-        self.game.enemies.remove(self)
+        if self in self.game.enemies:
+            self.game.enemies.remove(self)
+            for projectile in self.game.projectiles:
+                if isinstance(projectile, Melee) and projectile.owner == self:
+                    projectile.destroy()
+
 
     def attack(self, game):
         pass
+    
+    def basic_ai(self, game):
+        range_to_player = game.check_distance_to_player(self)
 
+        if not self.is_attacking:
+            self.to_next_attack = max(0, self.to_next_attack - game.dt)
 
+            if self.body.position.x > game.player.body.position.x:
+                self.direction = Direction.LEFT
+            else:
+                self.direction = Direction.RIGHT
 
+        if self.is_attacking:
+            self._advance_attack(game)
+
+        elif range_to_player < self.attack_range:
+            if self.to_next_attack == 0:
+                self.attack(game)
+
+        elif range_to_player < self.sight_range:
+
+            if self.body.position.x > game.player.body.position.x:
+                self.body.velocity = (-self.movement_speed, self.body.velocity.y)
+            else:
+                self.body.velocity = (self.movement_speed, self.body.velocity.y)
+        else:
+            pass
+
+    def _advance_attack(self,game):
+        pass
