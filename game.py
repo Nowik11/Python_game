@@ -1,7 +1,8 @@
-import random
-from dataclasses import dataclass
-
 import pygame
+import os
+import json
+
+from dataclasses import dataclass
 from pymunk import Space, space
 
 from Levels.level import Level
@@ -24,6 +25,19 @@ class GameState(Enum):
     PLAYING = auto()
     PAUSED = auto()
 
+@dataclass
+class InputState:
+    move_left: bool = False
+    move_right: bool = False
+    look_up: bool = False
+    look_down: bool = False
+    jump: bool = False
+    attack: bool = False
+    interact: bool = False
+    inventory: bool = False
+    change_weapon_slot_up: bool = False
+    change_weapon_slot_down: bool = False
+
 
 @dataclass
 class Game:
@@ -38,7 +52,10 @@ class Game:
     space = Space()
     space.gravity = (0, 400)
     dt = 0
-    keys = None
+    state : InputState = None
+    game_pads = []
+
+    save_file_path = None
 
     #containers for entities, objects etc
 
@@ -59,9 +76,12 @@ class Game:
     step_time = 1/240
 
     #menus handling
-    _game_state: GameState = None
+    game_state: GameState = None
     main_menu = None
     pause_menu = None
+    frozen_frame = None
+    pause_overlay = None
+
     change_level_stats = None
 
     ### COLLISION HANDLING SECTION ###
@@ -174,56 +194,94 @@ class Game:
 
     ### SETUP SECTION ###
 
-    def setup_menus(self):
+    def setup_main_menu(self):
         self.main_menu = create_main_menu(
-            self.screen, self.settings, self.settings_update,
-            lambda:
-                self.set_game_state(GameState.PLAYING)
-            )
+            self.screen, self.settings,
+            self.initialize_settings, self.load_game
+        )
 
+    def setup_pause_menu(self):
         self.pause_menu = create_pause_menu(
-            self.screen, self.settings, self.settings_update,
+            self.screen, self.settings, self.initialize_settings,
             lambda: (
-                self.save_game_data,
                 self.set_game_state(GameState.MAIN_MENU)
-                ),
+            ),
             lambda:
-                self.set_game_state(GameState.PLAYING)
-            )
-
-        self.set_game_state(GameState.MAIN_MENU)
+            self.set_game_state(GameState.PLAYING)
+        )
 
     def set_game_state(self, state : GameState) -> None:
         if state == GameState.PAUSED:
             pygame.key.set_repeat(0)
-        if state == GameState.MAIN_MENU:
+            self.frozen_frame = self.screen.copy()
+            self.pause_overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
+            self.pause_overlay.fill((0,0,0,120))
+            self.setup_pause_menu()
+
+        elif state == GameState.MAIN_MENU:
             pygame.key.set_repeat(0)
-        if state == GameState.PLAYING:
+            self.frozen_frame = None
+            self.setup_main_menu()
+
+        elif state == GameState.PLAYING:
             pygame.key.set_repeat(int(1000 / self.settings.fps))
 
-        self._game_state = state
+        self.game_state = state
+
+    def initialize_game_pads(self):
+        self.game_pads = []
+        for i in range(pygame.joystick.get_count()):
+            pad = pygame.joystick.Joystick(i)
+            pad.init()
+            self.game_pads.append(pad)
+
+    def initialize_settings(self):
+        if self.settings.is_fullscreen:
+            self.screen = pygame.display.set_mode(
+                (0,0),
+                pygame.FULLSCREEN
+            )
+        else:
+            self.screen = pygame.display.set_mode(
+                (self.settings.screen_width, self.settings.screen_height)
+            )
+        self.setup_main_menu()
+        self.setup_pause_menu()
 
     def initialize(self):
 
         pygame.init()
+        pygame.joystick.init()
+        self.initialize_game_pads()
 
         self.settings = Settings.load_settings()
 
-        self.screen = pygame.display.set_mode(
-            (self.settings.screen_width, self.settings.screen_height)
-        )
+        self.initialize_settings()
         pygame.display.set_caption("Dungeon Crawler")
 
         self.camera = Camera((self.settings.screen_width, self.settings.screen_height))
 
         self.setup_collision_handlers()
 
-        self.setup_menus()
-        self.load_game_data()
+        #self.setup_menus()
+        self.set_game_state(GameState.MAIN_MENU)
         self.main_loop()
 
     ### Level loading
     def change_level(self, name, player_pos):
+        # Clean up previous level bodies and lists first
+        self._cleanup_current_level()
+
+        try:
+            self.level = Level(name, self)
+            self.player.body.position = (player_pos[0] * self.level.block_size, player_pos[1] * self.level.block_size)
+            self.space.add(self.player.body, self.player.shape)
+            self.save_game()
+        except ValueError:
+            print("error")
+
+    def _cleanup_current_level(self):
+        # Clear containers
         self.collectables = []
         self.collectables_to_remove = []
 
@@ -232,19 +290,21 @@ class Game:
         self.projectiles = []
         self.projectiles_to_remove = []
 
-        self.space.remove(*self.space.bodies, *self.space.shapes, *self.space.constraints)
-
-
+        # Remove all bodies/shapes/constraints from the physics space
         try:
-            self.level = Level(name, self)
-            self.player.body.position = (player_pos[0] * self.level.block_size, player_pos[1] * self.level.block_size)
-            self.space.add(self.player.body, self.player.shape)
-        except ValueError:
-            print("error")
-
+            if hasattr(self.space, 'bodies') and len(self.space.bodies) > 0:
+                self.space.remove(*self.space.bodies)
+            if hasattr(self.space, 'shapes') and len(self.space.shapes) > 0:
+                self.space.remove(*self.space.shapes)
+            if hasattr(self.space, 'constraints') and len(self.space.constraints) > 0:
+                self.space.remove(*self.space.constraints)
+        except Exception:
+            try:
+                self.space.remove(*self.space.bodies, *self.space.shapes, *self.space.constraints)
+            except Exception:
+                print("Warning: failed to fully clear physics space during cleanup.")
 
     ### GAME LOOP ###
-
     def main_loop(self):
 
         self.is_running = True
@@ -258,25 +318,31 @@ class Game:
                 continue
 
             for event in events:
+                #print(event)
                 if event.type == pygame.QUIT:
                     self.is_running = False
-                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and self._game_state == GameState.PLAYING:
+                elif ((event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE) or (event.type == pygame.JOYBUTTONDOWN and event.button == 7) ) and self.game_state == GameState.PLAYING:
                     self.set_game_state(GameState.PAUSED)
+                elif event.type == pygame.JOYDEVICEADDED or event.type == pygame.JOYDEVICEREMOVED:
+                    self.initialize_game_pads()
 
 
-            if self._game_state == GameState.PLAYING:
+            if self.game_state == GameState.PLAYING:
                 self.game_update()
 
-            elif self._game_state == GameState.PAUSED:
+            elif self.game_state == GameState.PAUSED:
                 self.menu_update(self.pause_menu, events)
 
-            elif self._game_state == GameState.MAIN_MENU:
+            elif self.game_state == GameState.MAIN_MENU:
                 self.menu_update(self.main_menu, events)
 
             pygame.display.flip()
 
     def menu_update(self, menu, events):
         if menu.is_enabled():
+            if self.frozen_frame is not None:
+                self.screen.blit(self.frozen_frame, (0, 0))
+                self.screen.blit(self.pause_overlay, (0, 0))
             menu.get_current().update(events)
             menu.draw(self.screen)
 
@@ -291,7 +357,7 @@ class Game:
         # fraction into the next physics step; used to interpolate rendered positions
         self.alpha = self.accumulator / self.step_time
 
-        self.keys = pygame.key.get_pressed()
+        self.gather_input()
 
         # Update player
         self.player.update(self)
@@ -323,6 +389,49 @@ class Game:
             self.change_level(self.change_level_stats[0], self.change_level_stats[1])
             self.change_level_stats = None
 
+    def gather_input(self):
+        state = InputState()
+        keys = pygame.key.get_pressed()
+        m = self.settings.keymap
+
+        state.move_left = keys[m.move_left]
+        state.move_right = keys[m.move_right]
+        state.look_up = keys[m.look_up]
+        state.look_down = keys[m.look_down]
+        state.jump = keys[m.jump]
+        state.attack = keys[m.attack]
+        state.interact = keys[m.interact]
+        state.inventory = keys[m.inventory]
+        state.change_weapon_slot_up = keys[m.change_weapon_slot_up]
+        state.change_weapon_slot_down = keys[m.change_weapon_slot_down]
+
+        for pad in self.game_pads:
+            axis_x = pad.get_axis(0)
+            if axis_x < -0.3:
+                state.move_left = True
+            elif axis_x > 0.3:
+                state.move_right = True
+
+            axis_y = pad.get_axis(1)
+            if axis_y < -0.3:
+                state.look_down = True
+            elif axis_y > 0.3:
+                state.look_up = True
+
+            r_trigger = pad.get_axis(5)
+            if r_trigger > 0.5:
+                state.attack = True
+
+            hat = pad.get_hat(0)  # d-pad
+            if hat[1] == 1: state.change_weapon_slot_up = True
+            if hat[1] == -1: state.change_weapon_slot_down = True
+
+            if pad.get_button(0):
+                state.jump = True
+            if pad.get_button(2):
+                state.interact = True
+        self.state = state
+
     def _snapshot_positions(self):
         # store the pre-step position of every moving sprite for render interpolation
         self.player.prev_position = self.player.body.position
@@ -342,18 +451,37 @@ class Game:
     def add_projectile(self, projectile):
         self.projectiles.append(projectile)
 
-
     def check_distance_to_player (self, enemy) -> float:
         return ((self.player.body.position.x - enemy.body.position.x)**2 + (self.player.body.position.y-enemy.body.position.y)**2)**0.5
 
     ### SAVING GAME ###
 
-    def load_game_data(self):
-        self.player = Player((100, 100), self)
-        self.level = Level("start", self)
+    def load_game(self, path):
+        self.save_file_path = path
+        # Ensure previous level state is cleaned up before loading the save
+        self._cleanup_current_level()
 
-    def save_game_data(self):
-        pass
+        if os.path.isfile(path):
+            try:
+                with open(path, 'r') as f:
+                    save_file_data = json.load(f)
+                    self.level = Level(save_file_data.get('level_name', 'start'), self)
+                    self.player = Player.from_dict(save_file_data.get('player_data'), self)
+            except Exception as e:
+                print(e)
+                self.player = Player((100, 100), self)
+                self.level = Level("start", self)
+        else:
+            self.player = Player((100, 100), self)
+            self.level = Level("start", self)
 
-    def settings_update(self):
-        pass
+        self.set_game_state(GameState.PLAYING)
+
+    def save_game(self):
+        save_file_data = {
+            "level_name" : self.level.name,
+            "player_data" : self.player.to_dict()
+        }
+
+        with open(self.save_file_path, 'w') as f:
+            json.dump(save_file_data, f, indent=4)

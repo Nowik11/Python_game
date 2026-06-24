@@ -1,8 +1,8 @@
 {
-    "fps": 60,
-    "is_fullscreen": true,
-    "screen_width": 1920,
-    "screen_height": 1080,
+    "fps": 120,
+    "is_fullscreen": false,
+    "screen_width": 1280,
+    "screen_height": 720,
     "keymap": {
         "move_left": "a",
         "move_right": "d",

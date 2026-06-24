@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from operator import index
 from typing import override
 
 import pygame
@@ -9,9 +8,6 @@ from Map.Entities.direction import Direction
 from Map.Entities.entity import Entity
 from Map.Weapons.weapon import Weapon, ProjectileEmitted
 from Map.collision_types import CollisionTypes
-from Settings.keymap import Keymap
-from Settings.settings import Settings
-
 
 @dataclass
 class TextureWrapper:
@@ -121,14 +117,14 @@ class Player(Entity):
         vx = 0
         vy = self.body.velocity.y
 
-        if game.keys[game.settings.keymap.move_left]:  # Left movement
+        if game.state.move_left:  # Left movement
             vx = -self.speed_x
             self.direction = Direction.LEFT
-        if game.keys[game.settings.keymap.move_right]:  # Right movement
+        if game.state.move_right:  # Right movement
             vx = self.speed_x
             self.direction = Direction.RIGHT
 
-        if game.keys[game.settings.keymap.look_up]:
+        if game.state.look_up:
             self.is_looking_up = True
         else:
             self.is_looking_up = False
@@ -136,7 +132,7 @@ class Player(Entity):
         # Logika skoku TODO : przepisać to
         self.can_jump = self.is_on_ground()
 
-        if game.keys[game.settings.keymap.jump]:
+        if game.state.jump:
             if self.can_jump and not self.space_pressed_last_frame:
 
                 self.is_jumping = True
@@ -157,14 +153,14 @@ class Player(Entity):
             if not self.can_jump:
                 self.is_jumping = False
 
-        if game.keys[game.settings.keymap.attack] and self.attack_cooldown == 0:
+        if game.state.attack and self.attack_cooldown == 0:
             self.attack()
 
-        if game.keys[game.settings.keymap.change_weapon_slot_up]:
+        if game.state.change_weapon_slot_up:
             self.change_weapon(True)
-        if game.keys[game.settings.keymap.change_weapon_slot_down]:
+        if game.state.change_weapon_slot_down:
             self.change_weapon(False)
-        if game.keys[game.settings.keymap.interact]:
+        if game.state.interact:
 
             self.interacted = True
 
@@ -244,3 +240,25 @@ class Player(Entity):
         self.image_right, self.image_left = self.textures[self.weapons[self.chosen_weapon].name]
         self.image = self.image_right if self.direction == Direction.RIGHT else self.image_left
         self.switch_cooldown = 0.25
+
+    def to_dict(self) -> dict:
+        return {
+            "position": (float(self.body.position.x), float(self.body.position.y)),
+            "health": self.health,
+            "health_max": self.health_max,
+            "damage_multiplier": self.damage_multiplier,
+            "coinage": self.coinage,
+        }
+
+    @staticmethod
+    def from_dict(data: dict, game):
+        pos = tuple(data.get("position", (0.0, 0.0)))
+        player = Player(pos, game)
+
+        player.health = data.get("health", player.health)
+        player.health_max = data.get("health_max", player.health_max)
+        player.damage_multiplier = data.get("damage_multiplier", player.damage_multiplier)
+        player.coinage = data.get("coinage", player.coinage)
+
+        return player
+

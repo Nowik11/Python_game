@@ -28,3 +28,4 @@ dist/
 # Folder lokalny dla plików tymczasowych
 local/
 Settings/Saved/*.json
+Levels/Saved/*.json

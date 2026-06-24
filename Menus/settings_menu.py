@@ -1,5 +1,7 @@
 import pygame_menu as pm
 from .keybind_menu import keybind_menu
+from .helper_functions import resize_buttons
+from .helper_functions import get_custom_theme
 
 resolutions = [("800x600", (800,600)),
                ("1024x768", (1024,768)),
@@ -8,12 +10,12 @@ resolutions = [("800x600", (800,600)),
                ("1920x1080", (1920,1080))]
 
 
-def settings_menu(screen, settings, settings_update):
+def create_settings_menu(screen, settings, settings_update):
 
     def apply_settings():
         data = settingsMenu.get_input_data()
 
-        settings.fps = 15 * int(data.get('fps', settings.fps))
+        settings.fps = 15 * int( data.get('fps', settings.fps) )
 
         settings.is_fullscreen = data.get('is_fullscreen', settings.is_fullscreen)
 
@@ -31,14 +33,20 @@ def settings_menu(screen, settings, settings_update):
     settingsMenu = pm.Menu(title="Settings",
                            width=screen.get_width(),
                            height=screen.get_height(),
-                           theme=pm.themes.THEME_DARK)
+                           theme=get_custom_theme() )
 
     settingsMenu.add.range_slider(title="FPS",
                                   default= settings.fps/15,
                                   range_values=(2, 16),
                                   increment=1,
                                   value_format=lambda x: str(15*int(x)),
-                                  rangeslider_id="fps")
+                                  rangeslider_id="fps",
+                                  range_line_height = 5,
+                                  range_text_value_tick_thick = 5,
+                                  slider_color = (60, 60, 60),
+                                  slider_selected_color = (60, 60, 60),
+                                  slider_text_value_color = (255, 255, 255),
+                                  slider_text_value_bgcolor = (60, 60, 60))
 
     settingsMenu.add.toggle_switch(title="Fullscreen",
                                    default=settings.is_fullscreen,
@@ -52,4 +60,6 @@ def settings_menu(screen, settings, settings_update):
     settingsMenu.add.button(title="Keybinds", action=keybind_menu(screen, settings))
 
     settingsMenu.add.button(title="Save and return", action=apply_settings)
+
+    resize_buttons(settingsMenu)
     return settingsMenu
