@@ -51,6 +51,7 @@ class Coin(entity.Entity):
         :return:
         """
         player.collect_coin(self.value)
+        self.game.play_sound("coin_pickup")
         space.remove(self.shape)
         collectables.remove(self)
 

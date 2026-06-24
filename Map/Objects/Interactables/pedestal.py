@@ -12,6 +12,11 @@ class PedestalType(Enum):
     DAMAGE_INCREASE = 2
 
 class Pedestal(Interactable):
+    """
+    Class implementing pedestal, interactable object providing boost of statistics for coins
+    NOTE : coin range returns values from [ a, b )
+    """
+
     def __init__(self, position, texture_path, w, h, space, cost_range : Tuple[int, int], type_ , boost_value):
         super().__init__(position, texture_path, w, h, space)
 
@@ -27,6 +32,11 @@ class Pedestal(Interactable):
 
 
     def interact(self, game):
+        """
+        Check if a pedestal is active, check if player can pay, than provide boost based on type
+        :param game:
+        :return:
+        """
         if not self.active:
             return
 

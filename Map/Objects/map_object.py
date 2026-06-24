@@ -7,6 +7,9 @@ from Map.collision_types import CollisionTypes
 
 
 class MapObject(pygame.sprite.Sprite):
+    """
+    Default map object
+    """
     def __init__(self,position, image, w, h,friction = 1):
         super().__init__()
         self.image = image

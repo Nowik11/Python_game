@@ -12,10 +12,14 @@ class ProjectileEmitted(Enum):
     MAGIC_ORB = 3
 
 def scale_velocity(velocity, speed):
+    """helper function to scale the velocity according to the speed of the projectile spawned"""
     length = math.hypot(velocity[0], velocity[1])
     return velocity[0] / length * speed, velocity[1] / length * speed
 
 class Weapon:
+    """
+    Class representing a weapon used by player
+    """
     def __init__(self,name,image,projectile : ProjectileEmitted, damage, game, cooldown, spawn_speed =0 ):
         self.projectile : ProjectileEmitted = projectile
         self.damage = damage
@@ -26,6 +30,15 @@ class Weapon:
 
 
     def spawn_projectile(self, position, damage_mult, velocity, facing, owner=None):
+        """
+        spawns a projectile depending on weapon type
+        :param position:
+        :param damage_mult:
+        :param velocity:
+        :param facing:
+        :param owner:
+        :return:
+        """
 
         if self.projectile == ProjectileEmitted.MELEE:
 
