@@ -11,6 +11,9 @@ settings_path = user_data_path('Settings/Saved/settings.json')
 
 @dataclass
 class Settings:
+    """
+    Holds all settings for the game
+    """
 
     fps: int = 60
     is_fullscreen: bool = False
@@ -21,6 +24,11 @@ class Settings:
     keymap : Keymap = field(default_factory=Keymap)
 
     def save_settings(self,  filepath: str = settings_path):
+        """
+        saves current settings in a .json format file
+        :param filepath:
+        :return:
+        """
         try:
             directory = os.path.dirname(filepath)
             if directory:
@@ -45,6 +53,11 @@ class Settings:
 
     @staticmethod
     def load_settings(filepath: str = settings_path) -> 'Settings':
+        """
+        loads settings data from a .json format file, creates and returns Settings object
+        :param filepath:
+        :return:
+        """
         try:
             if not os.path.exists(filepath):
                 print(f"Settings file not found at {filepath}, creating new settings with defaults")

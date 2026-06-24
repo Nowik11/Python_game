@@ -8,20 +8,37 @@ from .helper_functions import get_custom_theme
 from .helper_functions import add_filler_label
 
 class RebindMenu(pm.Menu):
+    """
+    extension of the menu class used for changing keyboard keybinds
+    """
     def __init__(self, *args, on_keybind_change=None, **kwargs):
         super().__init__(*args, **kwargs)
         self._listening_action = None
         self._on_keybind_change = on_keybind_change
 
     def start_listening(self, action: str) -> None:
+        """
+        starts listening for the new keybind
+        :param action:
+        :return:
+        """
         self._listening_action = action
 
     @property
     def is_listening(self) -> bool:
+        """
+        returns whether the menu is listening or not
+        :return:
+        """
         return self._listening_action is not None
 
     @override
     def update(self, events):
+        """
+        overrides the update function to listen to the keyboard events
+        :param events:
+        :return:
+        """
         if self._listening_action is not None:
             for event in events:
                 if event.type == pygame.KEYDOWN and event.mod != 65536:
@@ -36,13 +53,30 @@ class RebindMenu(pm.Menu):
 
 
 def keybind_menu(screen, settings):
+    """
+    creates and returns an instance of the keybind menu
+    :param screen:
+    :param settings:
+    :return:
+    """
 
     def button_label(action: str) -> str:
+        """
+        creates a readable button label
+        :param action:
+        :return:
+        """
         readable = action.replace('_', ' ').title()
         key_name = pygame.key.name(settings.keymap.get_key(action)).upper()
         return f"{readable}: {key_name}"
 
     def on_action_clicked(action: str) -> None:
+        """
+        executes when a keybind button is pressed
+        starts listening for keyboard inputs, for the action assigned to the button
+        :param action:
+        :return:
+        """
         if keybindMenu.is_listening:
             previous_action = keybindMenu._listening_action
             keybindMenu.get_widget(previous_action).set_title(button_label(previous_action))
@@ -50,6 +84,12 @@ def keybind_menu(screen, settings):
         keybindMenu.get_widget(action).set_title(f"{action.replace('_', ' ').title()}: Press a key...")
 
     def on_keybind_change(action: str, key_code: int) -> None:
+        """
+        changes the keybind for assigned action unless the new keybind is an Escape (Esc) key
+        :param action:
+        :param key_code:
+        :return:
+        """
         if key_code == pygame.K_ESCAPE:
             keybindMenu.get_widget(action).set_title(button_label(action))
             return
@@ -59,6 +99,10 @@ def keybind_menu(screen, settings):
         conflict_checker()
 
     def conflict_checker():
+        """
+        checks and highlights conflicts in the keybinds
+        :return:
+        """
         for action in Keymap.action_names():
             key = settings.keymap.get_key(action)
             conflict = settings.keymap.find_action_for_key(key, exclude=action)
@@ -72,11 +116,19 @@ def keybind_menu(screen, settings):
                 widget._font_selected_color = (255, 255, 255)
 
     def save():
+        """
+        saves the keybind settings and returns to the previous menu
+        :return:
+        """
         keybindMenu._listening_action = None
         settings.save_settings()
         keybindMenu.reset(1)
 
     def reset_to_defaults():
+        """
+        resets the keybind settings to defaults
+        :return:
+        """
         defaults = Keymap()
         for action in Keymap.action_names():
             settings.keymap.set_key(action, defaults.get_key(action))
@@ -100,9 +152,9 @@ def keybind_menu(screen, settings):
             button_id=action,
         )
 
+    add_filler_label(keybindMenu)
     keybindMenu.add.button("Reset to Defaults", reset_to_defaults)
     keybindMenu.add.button("Save and return", save)
-    add_filler_label(keybindMenu)
 
     conflict_checker()
 

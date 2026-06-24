@@ -2,6 +2,11 @@ import pygame_menu as pm
 from .helper_functions import get_custom_theme
 
 def create_credits_menu(screen):
+    """
+    creates and returns an instance of the credits menu
+    :param screen:
+    :return:
+    """
 
     theme = get_custom_theme().copy()
     theme.widget_font_size = 15
