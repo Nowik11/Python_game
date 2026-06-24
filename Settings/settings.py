@@ -6,8 +6,9 @@ from pathlib import Path
 from dataclasses import dataclass, field
 
 from Settings.keymap import Keymap
+from paths import user_data_path
 
-settings_path = 'Settings/Saved/settings.json'
+settings_path = user_data_path('Settings/Saved/settings.json')
 
 @dataclass
 class Settings:

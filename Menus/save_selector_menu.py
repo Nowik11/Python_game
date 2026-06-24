@@ -4,8 +4,7 @@ import os
 from pygame_menu.locals import POSITION_CENTER
 from .helper_functions import get_custom_theme
 from .helper_functions import resize_buttons
-
-savefiles_path = 'Levels/Saved'
+from paths import user_data_path
 
 def create_save_selector_menu(screen, game_load):
 
@@ -23,7 +22,7 @@ def create_save_selector_menu(screen, game_load):
     for i in range(4):
         slot_id = i + 1
 
-        save_path = os.path.join(savefiles_path, f"save{slot_id}.json")
+        save_path = user_data_path(f"Levels/Saved/save{slot_id}.json")
         if os.path.exists(save_path):
             title = f"Save {slot_id}"
         else:

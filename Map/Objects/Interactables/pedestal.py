@@ -5,6 +5,7 @@ import pygame
 from enum import Enum
 
 from Map.Objects.Interactables.interactable import Interactable
+from paths import resource_path
 
 class PedestalType(Enum):
     EXTRA_HEALTH = 1
@@ -18,7 +19,7 @@ class Pedestal(Interactable):
         self.type = type_
         self.boost_value = boost_value
         try:
-            self.inactive_image = pygame.image.load("Map/Textures/pedestals/pedestal_empty.png")
+            self.inactive_image = pygame.image.load(resource_path("Map/Textures/pedestals/pedestal_empty.png"))
         except pygame.error as e:
             print(f"Couldn't load empty pedestal : {e}")
             self.inactive_image = pygame.surface.Surface((w, h))
