@@ -3,6 +3,8 @@
     "is_fullscreen": false,
     "screen_width": 800,
     "screen_height": 600,
+    "music_volume": 0.5,
+    "sfx_volume": 0.5,
     "keymap": {
         "move_left": "a",
         "move_right": "d",

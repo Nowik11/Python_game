@@ -27,6 +27,7 @@ def main() -> None:
         "--icon", "Map/Textures/icon.ico",
         "--add-data", f"Map/Textures{sep}Map/Textures",
         "--add-data", f"Levels/Levels_Data{sep}Levels/Levels_Data",
+        "--add-data", f"Sounds/Sounds_Data{sep}Sounds/Sounds_Data",
         "--collect-data", "pygame_menu",
     ]
     args.append("--console" if "--debug" in sys.argv else "--windowed")

@@ -24,7 +24,7 @@ class RebindMenu(pm.Menu):
     def update(self, events):
         if self._listening_action is not None:
             for event in events:
-                if event.type == pygame.KEYDOWN:
+                if event.type == pygame.KEYDOWN and event.mod != 65536:
                     action = self._listening_action
                     self._listening_action = None
                     if self._on_keybind_change is not None:
@@ -44,7 +44,8 @@ def keybind_menu(screen, settings):
 
     def on_action_clicked(action: str) -> None:
         if keybindMenu.is_listening:
-            return
+            previous_action = keybindMenu._listening_action
+            keybindMenu.get_widget(previous_action).set_title(button_label(previous_action))
         keybindMenu.start_listening(action)
         keybindMenu.get_widget(action).set_title(f"{action.replace('_', ' ').title()}: Press a key...")
 
@@ -71,6 +72,7 @@ def keybind_menu(screen, settings):
                 widget._font_selected_color = (255, 255, 255)
 
     def save():
+        keybindMenu._listening_action = None
         settings.save_settings()
         keybindMenu.reset(1)
 
@@ -79,6 +81,7 @@ def keybind_menu(screen, settings):
         for action in Keymap.action_names():
             settings.keymap.set_key(action, defaults.get_key(action))
             keybindMenu.get_widget(action).set_title(button_label(action))
+            keybindMenu._listening_action = None
 
     keybindMenu = RebindMenu(
         title="Keybindings",
@@ -86,6 +89,7 @@ def keybind_menu(screen, settings):
         height=screen.get_height(),
         theme=get_custom_theme(),
         on_keybind_change=on_keybind_change,
+        keyboard_ignore_nonphysical=False
     )
 
     for action in Keymap.action_names():
@@ -99,6 +103,8 @@ def keybind_menu(screen, settings):
     keybindMenu.add.button("Reset to Defaults", reset_to_defaults)
     keybindMenu.add.button("Save and return", save)
     add_filler_label(keybindMenu)
+
+    conflict_checker()
 
     resize_buttons(keybindMenu)
     return keybindMenu

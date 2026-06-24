@@ -12,15 +12,17 @@ from Levels.level import Level
 
 
 from Map.Entities.player import Player
-from Map.Projectiles.projectile import Projectile
 from Map.collision_types import CollisionTypes
 from Rendering import renderer
 from Rendering.camera import Camera
 from Settings.settings import Settings
 from paths import resource_path
 
+from Sounds.SoundManager import SoundManager
+
 from Menus.pause_menu import create_pause_menu
 from Menus.main_menu import create_main_menu
+from Menus.death_menu import create_death_menu
 
 from enum import Enum, auto
 
@@ -28,6 +30,7 @@ class GameState(Enum):
     MAIN_MENU = auto()
     PLAYING = auto()
     PAUSED = auto()
+    DEAD = auto()
 
 @dataclass
 class InputState:
@@ -85,6 +88,7 @@ class Game:
     game_state: GameState = None
     main_menu = None
     pause_menu = None
+    death_menu = None
     frozen_frame = None
     pause_overlay = None
 
@@ -92,55 +96,79 @@ class Game:
 
     collision_handler = None
 
+    sound_manager = None
+
     ### SETUP SECTION ###
 
     def setup_main_menu(self):
         self.main_menu = create_main_menu(
             self.screen, self.settings,
-            self.initialize_settings, self.load_game
+            self.apply_settings, self.load_game
         )
 
     def setup_pause_menu(self):
         self.pause_menu = create_pause_menu(
-            self.screen, self.settings, self.initialize_settings,
-            lambda: (
-                self.set_game_state(GameState.MAIN_MENU)
-            ),
-            lambda:
-            self.set_game_state(GameState.PLAYING)
+            self.screen, self.settings, self.apply_settings,
+            self.set_main_menu_state,
+            self.set_playing_state
         )
 
-    def set_game_state(self, state : GameState) -> None:
-        if state == GameState.PAUSED:
-            pygame.key.set_repeat(0)
-            self.frozen_frame = self.screen.copy()
-            self.pause_overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
-            self.pause_overlay.fill((0,0,0,120))
-            self.setup_pause_menu()
+    def setup_death_menu(self):
+        self.death_menu = create_death_menu(
+            self.screen,
+            self.set_main_menu_state,
+            lambda: self.load_game(self.save_file_path) )
 
-        elif state == GameState.MAIN_MENU:
-            pygame.key.set_repeat(0)
-            self.frozen_frame = None
-            self.setup_main_menu()
+    def set_paused_state(self):
+        pygame.key.set_repeat(0)
+        self.frozen_frame = self.screen.copy()
+        self.pause_overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
+        self.pause_overlay.fill((0, 0, 0, 120))
+        self.setup_pause_menu()
 
-        elif state == GameState.PLAYING:
-            pygame.key.set_repeat(int(1000 / self.settings.fps))
+        self.sound_manager.pause_music()
 
-        self.game_state = state
+        self.game_state = GameState.PAUSED
 
-    def initialize_game_pads(self):
+    def set_main_menu_state(self):
+        pygame.key.set_repeat(0)
+        self.frozen_frame = None
+        self.setup_main_menu()
+
+        self.sound_manager.pause_music()
+
+        self.game_state = GameState.MAIN_MENU
+
+    def set_playing_state(self):
+        pygame.key.set_repeat(int(1000 / self.settings.fps))
+
+        self.sound_manager.play_music()
+
+        self.game_state = GameState.PLAYING
+
+    def set_dead_state(self):
+        pygame.key.set_repeat(0)
+        self.setup_death_menu()
+
+        self.game_state = GameState.DEAD
+
+    def setup_game_pads(self):
         self.game_pads = []
         for i in range(pygame.joystick.get_count()):
             pad = pygame.joystick.Joystick(i)
             pad.init()
             self.game_pads.append(pad)
 
-    def initialize_settings(self):
+    def apply_settings(self):
         if self.settings.is_fullscreen:
             self.screen = pygame.display.set_mode(
                 (0,0),
                 pygame.FULLSCREEN
             )
+            #self.screen = pygame.display.set_mode(
+            #    (self.settings.screen_width, self.settings.screen_height),
+            #    pygame.FULLSCREEN | pygame.SCALED
+            #)
         else:
             self.screen = pygame.display.set_mode(
                 (self.settings.screen_width, self.settings.screen_height)
@@ -148,6 +176,8 @@ class Game:
 
         if self.camera is not None:
             self.camera.screen_size = (self.settings.screen_width, self.settings.screen_height)
+
+        self.sound_manager.set_volume(self.settings.sfx_volume, self.settings.music_volume )
 
         self.setup_main_menu()
         self.setup_pause_menu()
@@ -170,13 +200,17 @@ class Game:
         """
 
         pygame.init()
+        pygame.mixer.init()
         pygame.joystick.init()
-        self.initialize_game_pads()
+        self.setup_game_pads()
+
+        self.sound_manager = SoundManager()
+        self.sound_manager.change_music("main_theme")
 
         self.settings = Settings.load_settings()
+        self.apply_settings()
 
         self.set_window_icon()
-        self.initialize_settings()
         pygame.display.set_caption("Dungeon Crawler")
 
         self.camera = Camera((self.settings.screen_width, self.settings.screen_height))
@@ -185,13 +219,13 @@ class Game:
         self.collision_handler.setup_collision_handlers()
 
         #self.setup_menus()
-        self.set_game_state(GameState.MAIN_MENU)
+        self.set_main_menu_state()
         self.main_loop()
 
     ### Level loading
     def change_level(self, name, player_pos):
         """
-        cleans current level than changes level to the level with provided name
+        cleans current level then changes level to the level with provided name
         :param name:
         :param player_pos:
         :return:
@@ -234,6 +268,7 @@ class Game:
             except Exception:
                 print("Warning: failed to fully clear physics space during cleanup.")
 
+
     ### GAME LOOP ###
     def main_loop(self):
         """
@@ -254,9 +289,9 @@ class Game:
                 if event.type == pygame.QUIT:
                     self.is_running = False
                 elif ((event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE) or (event.type == pygame.JOYBUTTONDOWN and event.button == 7) ) and self.game_state == GameState.PLAYING:
-                    self.set_game_state(GameState.PAUSED)
+                    self.set_paused_state()
                 elif event.type == pygame.JOYDEVICEADDED or event.type == pygame.JOYDEVICEREMOVED:
-                    self.initialize_game_pads()
+                    self.setup_game_pads()
 
 
             if self.game_state == GameState.PLAYING:
@@ -268,14 +303,59 @@ class Game:
             elif self.game_state == GameState.MAIN_MENU:
                 self.menu_update(self.main_menu, events)
 
+            elif self.game_state == GameState.DEAD:
+                self.menu_update(self.death_menu, events)
+
             pygame.display.flip()
+
+    def filter_events(self, events):
+        safe_events = []
+        for e in events:
+            if e.type == pygame.JOYAXISMOTION:
+                continue
+
+            elif e.type == pygame.JOYHATMOTION:
+                x, y = e.value
+                if x == 1:
+                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_RIGHT, mod = 65536, scancode=79, window = None))
+                    safe_events.append(
+                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_RIGHT, mod=65536, scancode=79,
+                                           window=None))
+                elif x == -1:
+                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_LEFT, mod = 65536, scancode=80, window = None))
+                    safe_events.append(
+                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_LEFT, mod=65536, scancode=80,
+                                           window=None))
+                if y == 1:
+                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_UP, mod = 65536, scancode=82, window = None))
+                    safe_events.append(
+                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_UP, mod=65536, scancode=82,
+                                           window=None))
+                elif y == -1:
+                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_DOWN, mod = 65536, scancode=81, window = None))
+                    safe_events.append(
+                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_DOWN, mod=65536, scancode=81,
+                                           window=None))
+
+            elif e.type == pygame.JOYBUTTONDOWN:
+                if e.button == 0:
+                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='\r', mod = 65536, key = 13, scancode=40, window = None))
+                    safe_events.append(
+                        pygame.event.Event(pygame.KEYUP, unicode='\r', mod=65536, key=13, scancode=40, window=None))
+            else:
+                safe_events.append(e)
+
+        return safe_events
+
 
     def menu_update(self, menu, events):
         if menu.is_enabled():
             if self.frozen_frame is not None:
                 self.screen.blit(self.frozen_frame, (0, 0))
                 self.screen.blit(self.pause_overlay, (0, 0))
-            menu.get_current().update(events)
+
+            menu.get_current().update(self.filter_events(events) )
+            #menu.get_current().update(events)
             menu.draw(self.screen)
 
     def game_update(self):
@@ -348,15 +428,15 @@ class Game:
 
         for pad in self.game_pads:
             axis_x = pad.get_axis(0)
-            if axis_x < -0.3:
+            if axis_x < -0.5:
                 state.move_left = True
-            elif axis_x > 0.3:
+            elif axis_x > 0.5:
                 state.move_right = True
 
             axis_y = pad.get_axis(1)
-            if axis_y < -0.8:
+            if axis_y < -0.5:
                 state.look_down = True
-            elif axis_y > 0.8:
+            elif axis_y > 0.5:
                 state.look_up = True
 
             r_trigger = pad.get_axis(5)
@@ -426,7 +506,7 @@ class Game:
             self.player = Player((32, 96), self)
             self.level = Level("level0", self)
 
-        self.set_game_state(GameState.PLAYING)
+        self.set_playing_state()
 
     def save_game(self):
         save_file_data = {

@@ -1,5 +1,4 @@
 import pygame_menu as pm
-from .helper_functions import resize_buttons
 from .helper_functions import get_custom_theme
 
 def create_credits_menu(screen):
@@ -14,9 +13,14 @@ def create_credits_menu(screen):
                           height=screen.get_height(),
                           theme=theme)
 
-    creditsMenu.add.label(title="Developed by:", font_size = 25, font_color = (255, 255, 0))
+    creditsMenu.add.label(title="Developed by:", font_size = 25, font_color = (255, 255, 0) )
     creditsMenu.add.label(title="Gazda Kacper")
     creditsMenu.add.label(title="Nowicki Szymon")
+
+    creditsMenu.add.label(title="Lead artist:", font_size=25, font_color=(255, 255, 0))
+    creditsMenu.add.label(title="Claude")
+
+
     creditsMenu.add.label(title="")
     creditsMenu.add.label(title="")
     creditsMenu.add.label(title="")
