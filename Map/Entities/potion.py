@@ -10,6 +10,7 @@ from Map.collision_types import CollisionTypes
 
 class Potion(entity.Entity):
     """
+    Collectable entity able to heal player
     currently supported potion types :
     0 -> small health potion
     1 -> large health potion
@@ -35,6 +36,7 @@ class Potion(entity.Entity):
 
         self.body.velocity = (random.randint(-200, 200), random.randint(-400, -200))
 
+        # turn off collisions with collectables and enemies
         self.shape.filter = pymunk.ShapeFilter(
             categories = CollisionTypes.COLLECTABLE.value,
             mask = ShapeFilter.ALL_MASKS() ^ (CollisionTypes.COLLECTABLE.value + CollisionTypes.ENEMY.value)
@@ -43,11 +45,25 @@ class Potion(entity.Entity):
 
 
     def small_heal(self, player,space,collectables):
+        """"
+        Heals player by 25 and removes itself
+        :param player:
+        :param space:
+        :param collectables:
+        :return:
+        """
         player.heal(25)
         space.remove(self.shape)
         collectables.remove(self)
 
     def large_heal(self, player,space,collectables):
+        """
+        Heals player tu full and removes itself
+        :param player:
+        :param space:
+        :param collectables:
+        :return:
+        """
         player.full_heal()
         space.remove(self.shape)
         collectables.remove(self)

@@ -10,6 +10,9 @@ from paths import resource_path
 
 
 class Entity(pygame.sprite.Sprite):
+    """
+    Default class for all objects that perform some kind of movement during gameplay
+    """
 
     #time when entity is red after being hurt
     hurt_duration = 0.12
@@ -56,6 +59,13 @@ class Entity(pygame.sprite.Sprite):
         self.attack_frames_left = []
 
     def update(self, game):
+        """
+        Update the position of the entity, smoothing is applied to minimize differences between location in
+         physics engine and rendering engine
+
+        :param game:
+        :return:
+        """
 
         alpha = getattr(game, "alpha", 1.0)
         px, py = self.prev_position
@@ -64,6 +74,7 @@ class Entity(pygame.sprite.Sprite):
         self.rect.center = self.render_position
         if self.hurt_time > 0:
             self.hurt_time = max(0, self.hurt_time - game.dt)
+
         self.add_speed(game)
 
 
@@ -76,10 +87,18 @@ class Entity(pygame.sprite.Sprite):
             self.image = self.image_left
 
     def flash_damage(self):
+        """
+        Starts flashing after being damaged
+        :return:
+        """
 
         self.hurt_time = self.hurt_duration
 
     def render_image(self):
+        """
+        If entity was damaged, render image with red filter applied
+        Else return image
+        """
 
         if self.hurt_time <= 0:
             return self.image
@@ -92,6 +111,14 @@ class Entity(pygame.sprite.Sprite):
         pass
 
     def load_attack_frames(self, path):
+        """
+        Searches for textures containing attack in their names, and loads them
+        to animation list
+        After that flips and also saves mirrored versions
+        :param path:
+        :return:
+        """
+
 
         attack_reg = re.compile(fr".*_attack_.*")
 
