@@ -14,7 +14,7 @@ def create_main_menu(screen, settings, settings_update, load_game):
                        height=screen.get_height(),
                        theme=get_custom_theme())
 
-    mainMenu.add.button(title="Start game", action=create_save_selector_menu(screen, load_game))
+    mainMenu.add.button(title="Start game", action=create_save_selector_menu(screen, load_game) )
 
     mainMenu.add.button(title="Settings", action=create_settings_menu(screen, settings, settings_update))
 

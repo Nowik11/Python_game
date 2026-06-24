@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from operator import index
 from typing import override
 
 import pygame
@@ -9,9 +8,6 @@ from Map.Entities.direction import Direction
 from Map.Entities.entity import Entity
 from Map.Weapons.weapon import Weapon, ProjectileEmitted
 from Map.collision_types import CollisionTypes
-from Settings.keymap import Keymap
-from Settings.settings import Settings
-
 
 @dataclass
 class TextureWrapper:
@@ -244,3 +240,25 @@ class Player(Entity):
         self.image_right, self.image_left = self.textures[self.weapons[self.chosen_weapon].name]
         self.image = self.image_right if self.direction == Direction.RIGHT else self.image_left
         self.switch_cooldown = 0.25
+
+    def to_dict(self) -> dict:
+        return {
+            "position": (float(self.body.position.x), float(self.body.position.y)),
+            "health": self.health,
+            "health_max": self.health_max,
+            "damage_multiplier": self.damage_multiplier,
+            "coinage": self.coinage,
+        }
+
+    @staticmethod
+    def from_dict(data: dict, game):
+        pos = tuple(data.get("position", (0.0, 0.0)))
+        player = Player(pos, game)
+
+        player.health = data.get("health", player.health)
+        player.health_max = data.get("health_max", player.health_max)
+        player.damage_multiplier = data.get("damage_multiplier", player.damage_multiplier)
+        player.coinage = data.get("coinage", player.coinage)
+
+        return player
+
