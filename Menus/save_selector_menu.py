@@ -3,12 +3,23 @@ import os
 
 from pygame_menu.locals import POSITION_CENTER
 from .helper_functions import get_custom_theme
-from .helper_functions import resize_buttons
 from paths import user_data_path
 
 def create_save_selector_menu(screen, game_load):
+    """
+    creates and returns an instance of the save selector class
+    :param screen:
+    :param game_load:
+    :return:
+    """
 
     def delete_slot(id, save_path):
+        """
+        deletes a save file from a chosen slot
+        :param id:
+        :param save_path:
+        :return:
+        """
         save_menu.get_widget(f"{id}_save").set_title("New game")
         os.remove(save_path)
 

@@ -1,9 +1,15 @@
 import pygame_menu as pm
 
-from .helper_functions import resize_buttons
 from .helper_functions import get_custom_theme
 
 def create_death_menu(screen,back_to_menu, restart_from_last_save ):
+    """
+    creates and returns an instance of the death menu
+    :param screen:
+    :param back_to_menu:
+    :param restart_from_last_save:
+    :return:
+    """
 
     deathMenu = pm.Menu(title="Death Menu",
                        width=screen.get_width(),

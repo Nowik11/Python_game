@@ -6,6 +6,15 @@ from .helper_functions import get_custom_theme
 
 # Main Function
 def create_pause_menu(screen, settings, settings_update, on_exit, on_game_resume):
+    """
+    creates and returns an instance of the pause menu
+    :param screen:
+    :param settings:
+    :param settings_update:
+    :param on_exit:
+    :param on_game_resume:
+    :return:
+    """
     theme = get_custom_theme().copy()
     theme.background_color = (0,0,0,0)
 

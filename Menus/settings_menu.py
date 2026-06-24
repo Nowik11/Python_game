@@ -3,7 +3,7 @@ from .keybind_menu import keybind_menu
 from .helper_functions import resize_buttons
 from .helper_functions import get_custom_theme
 
-resolutions = [("800x600", (800,600)),
+screen_sizes = [("800x600", (800,600)),
                ("1024x768", (1024,768)),
                ("1280x720", (1280,720)),
                ("1440x1080", (1440,1080)),
@@ -11,8 +11,19 @@ resolutions = [("800x600", (800,600)),
 
 
 def create_settings_menu(screen, settings, settings_update):
+    """
+    creates and returns an instance of the settings menu
+    :param screen:
+    :param settings:
+    :param settings_update:
+    :return:
+    """
 
     def apply_settings():
+        """
+        applies selected settings to game settings
+        :return:
+        """
         data = settingsMenu.get_input_data()
 
         settings.fps = 15 * int( data.get('fps', settings.fps) )
@@ -83,8 +94,8 @@ def create_settings_menu(screen, settings, settings_update):
                                    default=settings.is_fullscreen,
                                    toggleswitch_id="is_fullscreen")
 
-    settingsMenu.add.dropselect(title="Screen size: ", items=resolutions,
-                                default=resolutions.index( (f"{settings.screen_width}x{settings.screen_height}",
+    settingsMenu.add.dropselect(title="Screen size: ", items=screen_sizes,
+                                default=screen_sizes.index( (f"{settings.screen_width}x{settings.screen_height}",
                                                             (settings.screen_width, settings.screen_height)) ),
                                 dropselect_id="resolution")
 

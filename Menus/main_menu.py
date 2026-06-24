@@ -8,6 +8,14 @@ from .credits_menu import create_credits_menu
 from .save_selector_menu import create_save_selector_menu
 
 def create_main_menu(screen, settings, settings_update, load_game):
+    """
+    creates and returns an instance of the main menu
+    :param screen:
+    :param settings:
+    :param settings_update:
+    :param load_game:
+    :return:
+    """
 
     mainMenu = pm.Menu(title="Main Menu",
                        width=screen.get_width(),

@@ -27,6 +27,9 @@ from Menus.death_menu import create_death_menu
 from enum import Enum, auto
 
 class GameState(Enum):
+    """
+    Class defining possible states the game can be in
+    """
     MAIN_MENU = auto()
     PLAYING = auto()
     PAUSED = auto()
@@ -34,6 +37,10 @@ class GameState(Enum):
 
 @dataclass
 class InputState:
+    """
+    Class defining states of inputs for different player actions
+    Used to combine keyboard and gamepad inputs
+    """
     move_left: bool = False
     move_right: bool = False
     look_up: bool = False
@@ -101,12 +108,20 @@ class Game:
     ### SETUP SECTION ###
 
     def setup_main_menu(self):
+        """
+        creates new instance of main_menu in game
+        :return:
+        """
         self.main_menu = create_main_menu(
             self.screen, self.settings,
             self.apply_settings, self.load_game
         )
 
     def setup_pause_menu(self):
+        """
+        creates new instance of pause_menu in game
+        :return:
+        """
         self.pause_menu = create_pause_menu(
             self.screen, self.settings, self.apply_settings,
             self.set_main_menu_state,
@@ -114,12 +129,20 @@ class Game:
         )
 
     def setup_death_menu(self):
+        """
+        creates new instance of death_menu in game
+        :return:
+        """
         self.death_menu = create_death_menu(
             self.screen,
             self.set_main_menu_state,
             lambda: self.load_game(self.save_file_path) )
 
     def set_paused_state(self):
+        """
+        sets the current state of the game to paused
+        :return:
+        """
         pygame.key.set_repeat(0)
         self.frozen_frame = self.screen.copy()
         self.pause_overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
@@ -131,6 +154,10 @@ class Game:
         self.game_state = GameState.PAUSED
 
     def set_main_menu_state(self):
+        """
+        sets the current state of the game to main_menu
+        :return:
+        """
         pygame.key.set_repeat(0)
         self.frozen_frame = None
         self.setup_main_menu()
@@ -140,6 +167,10 @@ class Game:
         self.game_state = GameState.MAIN_MENU
 
     def set_playing_state(self):
+        """
+        sets the current state of the game to playing
+        :return:
+        """
         pygame.key.set_repeat(int(1000 / self.settings.fps))
 
         self.sound_manager.play_music()
@@ -147,12 +178,20 @@ class Game:
         self.game_state = GameState.PLAYING
 
     def set_dead_state(self):
+        """
+        sets the current state of the game to dead
+        :return:
+        """
         pygame.key.set_repeat(0)
         self.setup_death_menu()
 
         self.game_state = GameState.DEAD
 
     def setup_game_pads(self):
+        """
+        checks and sets up the game pads
+        :return:
+        """
         self.game_pads = []
         for i in range(pygame.joystick.get_count()):
             pad = pygame.joystick.Joystick(i)
@@ -160,6 +199,10 @@ class Game:
             self.game_pads.append(pad)
 
     def apply_settings(self):
+        """
+        applies current settings to the game
+        :return:
+        """
         if self.settings.is_fullscreen:
             self.screen = pygame.display.set_mode(
                 (0,0),
@@ -309,6 +352,11 @@ class Game:
             pygame.display.flip()
 
     def filter_events(self, events):
+        """
+        takes pygame events and turns gamepad inputs into fake keyboard inputs to make gamepads work in menus
+        :param events:
+        :return:
+        """
         safe_events = []
         for e in events:
             if e.type == pygame.JOYAXISMOTION:
@@ -349,6 +397,12 @@ class Game:
 
 
     def menu_update(self, menu, events):
+        """
+        performs update of the current opened menu
+        :param menu:
+        :param events:
+        :return:
+        """
         if menu.is_enabled():
             if self.frozen_frame is not None:
                 self.screen.blit(self.frozen_frame, (0, 0))
@@ -411,6 +465,10 @@ class Game:
             self.change_level_stats = None
 
     def gather_input(self):
+        """
+        gathers current input states for both keyboard and gamepads to create uniform InputState class for player behavior
+        :return:
+        """
         state = InputState()
         keys = pygame.key.get_pressed()
         m = self.settings.keymap
@@ -488,6 +546,11 @@ class Game:
     ### SAVING GAME ###
 
     def load_game(self, path):
+        """
+        loads the last saved state of the current save file
+        :param path:
+        :return:
+        """
         self.save_file_path = path
         # Ensure previous level state is cleaned up before loading the save
         self._cleanup_current_level()
@@ -509,6 +572,10 @@ class Game:
         self.set_playing_state()
 
     def save_game(self):
+        """
+        saves the current state of the game into current save file
+        :return:
+        """
         save_file_data = {
             "level_name" : self.level.name,
             "player_data" : self.player.to_dict()
