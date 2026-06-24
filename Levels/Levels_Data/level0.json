@@ -1715,13 +1715,23 @@
             7
           ]
         },
+         {
+          "position": [
+            6,
+            3
+          ],
+          "move_borders": [
+            3,
+            8
+          ]
+        },
         {
           "position": [
             3,
             24
           ],
           "move_borders": [
-            1,
+            2,
             4
           ]
         },
@@ -2046,9 +2056,9 @@
         39
       ],
       "is_vertical": false,
-      "destination_lvl": "level0",
+      "destination_lvl": "level1",
       "player_pos": [
-        2,
+        23,
         2
       ],
       "reverse": false
@@ -2059,10 +2069,10 @@
         8
       ],
       "is_vertical": true,
-      "destination_lvl": "level0",
+      "destination_lvl": "level1",
       "player_pos": [
-        2,
-        2
+        1,
+        23
       ],
       "reverse": true
     }

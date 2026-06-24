@@ -7,12 +7,15 @@ from Map.Projectiles.magic_orb import MagicOrb
 
 
 class Wizard(Enemy):
+    """
+    Ranged enemy shooting magical orbs. They travel slow but have no gravity and high damage
+    """
     def __init__(self, position, game):
         super().__init__(position, "wizard/wizard_idle.png",1,0.5,(24,64), game, 40, 10, 50,50,5)
 
         self.attack_elapsed = 0
         self.weapon_damage = 45
-        self.orb_v = 150
+        self.orb_v = 200
         self.sight_range = 600
         self.attack_range = 300
         self.is_attacking = False
@@ -23,15 +26,31 @@ class Wizard(Enemy):
 
 
     def add_speed(self, game):
+        """
+        Uses generic AI
+        :param game:
+        :return:
+        """
         self.basic_ai(game)
 
     def attack(self, game):
+        """
+        Starts performing attack action
+        :param game:
+        :return:
+        """
 
         self.is_attacking = True
         self.attack_elapsed = 0.0
         self._advance_attack(game)
 
     def _advance_attack(self, game):
+        """
+        Perform attack, drawing subsequent frames of attack animation.
+        After animation finished spawns orb projectile
+        :param game:
+        :return:
+        """
         frames = self.attack_frames_left if self.direction == Direction.LEFT else self.attack_frames_right
         frame_time = self.attack_time / len(frames)
         idx = int(self.attack_elapsed / frame_time)

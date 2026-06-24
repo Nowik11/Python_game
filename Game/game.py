@@ -3,6 +3,8 @@ import os
 import json
 
 from dataclasses import dataclass
+
+import pymunk
 from pymunk import Space, space
 
 from Game.collision_handler import CollisionHandler
@@ -43,7 +45,9 @@ class InputState:
 
 @dataclass
 class Game:
-
+    """
+    Main game class responsible for connecting and storing data from other modules
+    """
     #game parameters
     screen = None
     clock = pygame.time.Clock()
@@ -141,10 +145,18 @@ class Game:
             self.screen = pygame.display.set_mode(
                 (self.settings.screen_width, self.settings.screen_height)
             )
+
+        if self.camera is not None:
+            self.camera.screen_size = (self.settings.screen_width, self.settings.screen_height)
+
         self.setup_main_menu()
         self.setup_pause_menu()
 
     def set_window_icon(self):
+        """
+        Sets window icon for the game
+        :return:
+        """
         try:
             icon = pygame.image.load(resource_path("Map/Textures/icon.png"))
             pygame.display.set_icon(icon)
@@ -152,6 +164,10 @@ class Game:
             print(f"Couldn't load window icon: {e}")
 
     def initialize(self):
+        """
+        Starts the game
+        :return:
+        """
 
         pygame.init()
         pygame.joystick.init()
@@ -174,7 +190,12 @@ class Game:
 
     ### Level loading
     def change_level(self, name, player_pos):
-        # Clean up previous level bodies and lists first
+        """
+        cleans current level than changes level to the level with provided name
+        :param name:
+        :param player_pos:
+        :return:
+        """
         self._cleanup_current_level()
 
         try:
@@ -186,6 +207,10 @@ class Game:
             print("error")
 
     def _cleanup_current_level(self):
+        """
+        Cleans everything from game storage and space to prepare to load new level
+        :return:
+        """
         # Clear containers
         self.collectables = []
         self.collectables_to_remove = []
@@ -211,6 +236,10 @@ class Game:
 
     ### GAME LOOP ###
     def main_loop(self):
+        """
+        Main loop of the game, calls updates of game, measures time and calls menus based on game state
+        :return:
+        """
 
         self.is_running = True
         while self.is_running:
@@ -250,7 +279,11 @@ class Game:
             menu.draw(self.screen)
 
     def game_update(self):
-
+        """
+        Performs update for pymunk engine, calls for updates of all entities, updates camera and renders screen
+        :return:
+        """
+        # run physics engine with higher number or reps / sec to prevent object phasing
         self.accumulator += self.dt
         step_time = self.step_time_mult / self.settings.fps
         while self.accumulator >= step_time:
@@ -265,6 +298,9 @@ class Game:
 
         # Update player
         self.player.update(self)
+
+        if self.player.body.position.y >= self.level.size_px[1] + self.level.block_size:
+            self.player.die()
 
         # Update collectables
         for shape in self.collectables_to_remove:
@@ -289,6 +325,7 @@ class Game:
         # Render
         renderer.render(self)
 
+        #Perform level change
         if self.change_level_stats is not None:
             self.change_level(self.change_level_stats[0], self.change_level_stats[1])
             self.change_level_stats = None
@@ -337,7 +374,10 @@ class Game:
         self.state = state
 
     def _snapshot_positions(self):
-        # store the pre-step position of every moving sprite for render interpolation
+        """
+        stores the pre-step position of every moving sprite for render interpolation ( prevents jittering )
+        """
+
         self.player.prev_position = self.player.body.position
         for enemy in self.enemies:
             enemy.prev_position = enemy.body.position
@@ -357,6 +397,13 @@ class Game:
 
     def check_distance_to_player (self, enemy) -> float:
         return ((self.player.body.position.x - enemy.body.position.x)**2 + (self.player.body.position.y-enemy.body.position.y)**2)**0.5
+
+    def has_line_of_sight(self, enemy) -> bool:
+        wall_only = pymunk.ShapeFilter(mask=CollisionTypes.TILE.value)
+        hit = self.space.segment_query_first(
+            enemy.body.position, self.player.body.position, 0, wall_only
+        )
+        return hit is None
 
     ### SAVING GAME ###
 

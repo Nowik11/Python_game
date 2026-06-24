@@ -10,6 +10,14 @@ from Map.collision_types import CollisionTypes
 
 
 class Coin(entity.Entity):
+    """
+    Coin Entity, after collection gives player coinage
+    Can have 3 values :
+    1 -> coin is bronze
+    5 -> coin is silver
+    10 -> coin is golden
+
+    """
     def __init__(self, position, value, game ):
         if value == 1:
             image_path = "Map/Textures/coins/coin_bronze.png"
@@ -26,6 +34,7 @@ class Coin(entity.Entity):
         self.shape.elasticity = 0.4
         self.body.velocity = (random.randint(-200, 200), random.randint(-400, -200))
 
+        #Add filter to skip collisions other collectables and enemies
         self.shape.filter = pymunk.ShapeFilter(
             categories = CollisionTypes.COLLECTABLE.value,
             mask = ShapeFilter.ALL_MASKS() ^ (CollisionTypes.COLLECTABLE.value + CollisionTypes.ENEMY.value)
@@ -34,6 +43,13 @@ class Coin(entity.Entity):
 
 
     def collect(self,player,space,collectables):
+        """
+        updates player coinage and removes itself
+        :param player:
+        :param space:
+        :param collectables:
+        :return:
+        """
         player.collect_coin(self.value)
         space.remove(self.shape)
         collectables.remove(self)

@@ -1,4 +1,6 @@
-"""Pydantic schema for level JSON files.
+"""
+Pydantic schema for level JSON files of levels.
+Short example of how the JSON needs to be written provided in example.json
 """
 
 from typing import Annotated, Literal, Union

@@ -23,7 +23,15 @@ PEDESTAL_TYPES = {
 
 
 class Level:
+    """
+    Main class for storing and loading levels
+    """
     def __init__(self, name, game):
+        """
+        Initializes and loads the level immediately
+        :param name: Name of the level
+        :param game: Game instance to load to
+        """
         self.name = name
         self.game = game
 
@@ -40,10 +48,19 @@ class Level:
         self.add_enemies()
 
     def add_enemies(self):
+        """
+        Add enemies if loading was successful
+        :return:
+        """
         for enemy in self.enemies:
             self.game.add_enemy(enemy)
 
     def load_texture(self, path):
+        """
+        Loads a texture image from path, if missing replaces with magenta square and logs to console
+        :param path:
+        :return:
+        """
 
         try:
             return pygame.image.load(resource_path("Map/Textures/" + path)).convert_alpha()
@@ -54,6 +71,10 @@ class Level:
             return surface
 
     def parse_level(self):
+        """
+        Parses level from file named '<name>.json'. Checks for all potential illegal states and logs to console
+        :return:
+        """
         path = resource_path(f"Levels/Levels_Data/{self.name}.json")
         try:
             with open(path) as json_file:

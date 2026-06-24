@@ -4,6 +4,9 @@ from Map.Projectiles.melee import Melee
 
 
 class Zombie(Enemy):
+    """
+    Simple and slow enemy, deals massive damage, however attacks slowly.
+    """
     def __init__(self, position, game):
         super().__init__(position, "zombie/zombie_idle.png", 1, 0.5, (24, 64), game, 100, 20, 50, 75, 4)
 
@@ -20,15 +23,33 @@ class Zombie(Enemy):
         self.load_attack_frames("Map/Textures/enemies/zombie")
 
     def add_speed(self, game):
+        """
+        Uses generic AI
+        :param game:
+        :return:
+        """
         self.basic_ai(game)
 
     def attack(self, game):
+        """
+        Starts attack action
+        :param game:
+        :return:
+        """
 
         self.is_attacking = True
         self.attack_elapsed = 0.0
         self._advance_attack(game)
 
     def _advance_attack(self, game):
+
+        """
+         Perform attack, drawing subsequent frames of attack animation.
+         In the middle of animation spawns melee projectile that last almost to the end
+        :param game:
+        :return:
+        """
+
         frames = self.attack_frames_left if self.direction == Direction.LEFT else self.attack_frames_right
         frame_time = self.attack_time / len(frames)
         idx = int(self.attack_elapsed / frame_time)

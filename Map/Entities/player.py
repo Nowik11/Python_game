@@ -4,6 +4,7 @@ from typing import override
 import pygame
 import pymunk
 
+from Game.game import Game
 from Map.Entities.direction import Direction
 from Map.Entities.entity import Entity
 from Map.Weapons.weapon import Weapon, ProjectileEmitted
@@ -167,7 +168,6 @@ class Player(Entity):
             self.interacted = True
 
         self.body.velocity = (vx, vy)
-
 
 
     def collect_coin(self, value):

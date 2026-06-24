@@ -2,11 +2,17 @@ from Map.Projectiles.projectile import Projectile
 from Map.collision_types import CollisionTypes
 
 class CollisionHandler:
+    """
+    Simple class to handle collision, different than pymunk generic
+    """
 
     def __init__(self, game):
         self.game = game
 
     def setup_collision_handlers(self):
+        """
+        Sets up all custom collision handling for the game
+        """
         # Collision handler for player and collectable.
         self.game.space.on_collision(
             CollisionTypes.PLAYER.value,
@@ -67,6 +73,13 @@ class CollisionHandler:
 
 
     def switch_level(self, arbiter, space, data):
+        """
+        Prepares level switching after collision with level switch
+        :param arbiter:
+        :param space:
+        :param data:
+        :return:
+        """
         level_switch = arbiter.shapes[1].sprite
 
         self.game.change_level_stats = (level_switch.destination_level, level_switch.player_spawn_position)
@@ -75,6 +88,13 @@ class CollisionHandler:
 
 
     def interact(self, arbiter, space, data):
+        """
+        Performs interaction after collision with interactable object
+        :param arbiter:
+        :param space:
+        :param data:
+        :return:
+        """
         player_shape = arbiter.shapes[0]
         interactable_shape = arbiter.shapes[1]
         player = player_shape.sprite
@@ -87,6 +107,13 @@ class CollisionHandler:
 
 
     def destroy_projectile(self, arbiter, space, data):
+        """
+        Destroys projectile after collision with terrain
+        :param arbiter:
+        :param space:
+        :param data:
+        :return:
+        """
         projectile_shape, _ = arbiter.shapes
         projectile = projectile_shape.sprite
         if projectile in self.game.projectiles:
@@ -95,12 +122,28 @@ class CollisionHandler:
 
 
     def collect_collectable(self, arbiter, space, data):
+        """
+        Collects collectable object after collision with collectable object
+        :param arbiter:
+        :param space:
+        :param data:
+        :return:
+        """
         _, collectable = arbiter.shapes
         self.game.collectables_to_remove.append(collectable)
         arbiter.process_collision = False
 
 
     def hit_target(self, arbiter, space, data):
+        """
+        Performs damage resolution for on lines :
+        Projectile  ->  Entity
+        Enemy -> Player ( contact damage )
+        :param arbiter:
+        :param space:
+        :param data:
+        :return:
+        """
         target_shape, damager_shape = arbiter.shapes
         target = target_shape.sprite
         damager = damager_shape.sprite
