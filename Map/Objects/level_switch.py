@@ -3,6 +3,7 @@ import pymunk
 
 from Map.Objects.map_object import MapObject
 from Map.collision_types import CollisionTypes
+from paths import resource_path
 
 
 class LevelSwitch(MapObject):
@@ -12,7 +13,7 @@ class LevelSwitch(MapObject):
             w = 4
             h = 64
             try :
-                image = pygame.image.load("Map/Textures/level_switch/level_switch_vertical.png")
+                image = pygame.image.load(resource_path("Map/Textures/level_switch/level_switch_vertical.png"))
             except pygame.error as e:
                 print(f"Couldn't load image for vertical level switch : {e}")
                 image = pygame.Surface((32,64))
@@ -23,7 +24,7 @@ class LevelSwitch(MapObject):
             w = 64
             h = 4
             try :
-                image = pygame.image.load("Map/Textures/level_switch/level_switch_horizontal.png")
+                image = pygame.image.load(resource_path("Map/Textures/level_switch/level_switch_horizontal.png"))
             except pygame.error as e:
 
                 print(f"Couldn't load image for horizontal level switch : {e}")

@@ -14,7 +14,7 @@ class Potion(entity.Entity):
     0 -> small health potion
     1 -> large health potion
     """
-    def __init__(self, position, potion_type ,game):
+    def __init__(self, position, potion_type, game ):
         if potion_type == 0:
             image_path = "Map/Textures/potions/potion_health_small.png"
             self.collect = self.small_heal
@@ -28,7 +28,7 @@ class Potion(entity.Entity):
 
         super().__init__(position, image_path,0.1, 0.5, self.size, game)
 
-        self.game = game
+
         self.shape.collision_type = CollisionTypes.COLLECTABLE.value
         self.shape.collision_radius = 2
         self.shape.elasticity = 0.2
@@ -42,12 +42,12 @@ class Potion(entity.Entity):
 
 
 
-    def small_heal(self):
-        self.game.player.heal(25)
-        self.game.space.remove(self.shape)
-        self.game.collectables.remove(self)
+    def small_heal(self, player,space,collectables):
+        player.heal(25)
+        space.remove(self.shape)
+        collectables.remove(self)
 
-    def large_heal(self):
-        self.game.player.full_heal()
-        self.game.space.remove(self.shape)
-        self.game.collectables.remove(self)
+    def large_heal(self, player,space,collectables):
+        player.full_heal()
+        space.remove(self.shape)
+        collectables.remove(self)

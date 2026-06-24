@@ -4,10 +4,12 @@ from typing import override
 import pygame
 import pymunk
 
+from Game.game import Game
 from Map.Entities.direction import Direction
 from Map.Entities.entity import Entity
 from Map.Weapons.weapon import Weapon, ProjectileEmitted
 from Map.collision_types import CollisionTypes
+from paths import resource_path
 
 @dataclass
 class TextureWrapper:
@@ -16,17 +18,18 @@ class TextureWrapper:
 
 class Player(Entity):
     def __init__(self,position,game):
-        super().__init__(position,"Map/Textures/warrior/warrior_right.png", 1000, 0.8, (32,64), game )
+        super().__init__(position,"Map/Textures/warrior/warrior_right.png", 1, 0, (16,55), game )
 
         try :
-            image_wand_right = pygame.image.load("Map/Textures/warrior/warrior_wand.png")
+            image_wand_right = pygame.image.load(resource_path("Map/Textures/warrior/warrior_wand.png"))
             image_wand_left  = pygame.transform.flip(image_wand_right, True, False)
 
-            image_bow_right = pygame.image.load("Map/Textures/warrior/warrior_bow.png")
+            image_bow_right = pygame.image.load(resource_path("Map/Textures/warrior/warrior_bow.png"))
             image_bow_left = pygame.transform.flip(image_bow_right, True, False)
         except pygame.error as e:
             print(f"couldn't load textures for player : {e}")
             raise RuntimeError("Missing player textures")
+
 
 
 
@@ -39,7 +42,7 @@ class Player(Entity):
 
 
         #movement and collisions
-        self.speed_x = 200
+        self.speed_x = 175
         self.speed_y = 200
 
         self.direction:Direction = Direction.RIGHT
@@ -55,8 +58,8 @@ class Player(Entity):
         #potentialy removable jump parameters
         self.is_jumping = False
         self.can_jump = False
-        self.max_jump_time = 16
-        self.current_jump_frames = 0
+        self.max_jump_time = 0.27
+        self.current_jump_time = 0
         self.space_pressed_last_frame = False
 
         #game stats
@@ -91,7 +94,7 @@ class Player(Entity):
 
         feet_y = self.body.position.y + self.size[1] / 2
         half_w = self.size[0] / 2 - 2
-        for dx in (-half_w, 0, half_w):
+        for dx in (-half_w  + 1, 0, half_w -1 ):
             point = (self.body.position.x + dx, feet_y + 1)
             for info in space.point_query(point, 2, pymunk.ShapeFilter()):
                 if getattr(info.shape, 'collision_type', None) == CollisionTypes.TILE.value:
@@ -129,21 +132,21 @@ class Player(Entity):
         else:
             self.is_looking_up = False
 
-        # Logika skoku TODO : przepisać to
+
         self.can_jump = self.is_on_ground()
 
         if game.state.jump:
             if self.can_jump and not self.space_pressed_last_frame:
 
                 self.is_jumping = True
-                self.current_jump_frames = 0
+                self.current_jump_time = 0
 
             if self.is_jumping:
-                self.current_jump_frames += 1
+                self.current_jump_time += game.dt
 
                 vy = -self.speed_y
 
-                if self.current_jump_frames >= self.max_jump_time:
+                if self.current_jump_time >= self.max_jump_time:
                     self.is_jumping = False
 
             self.space_pressed_last_frame = True
@@ -165,7 +168,6 @@ class Player(Entity):
             self.interacted = True
 
         self.body.velocity = (vx, vy)
-
 
 
     def collect_coin(self, value):

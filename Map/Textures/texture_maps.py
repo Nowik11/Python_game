@@ -4,8 +4,8 @@ from dataclasses import dataclass
 @dataclass
 class TextureMap:
     terrain = {
-        "platform_left" : "cave/platfrom_left.png" ,
-        "platform_right" : "cave/platfrom_right.png" ,
+        "platform_left" : "cave/platform_left.png" ,
+        "platform_right" : "cave/platform_right.png" ,
         "platform_mid" : "cave/platform_mid.png" ,
         "platform_single" : "cave/platform_single.png" ,
         "stone_bottom" : "cave/stone_bottom.png" ,

@@ -6,6 +6,7 @@ import pymunk
 
 from Map.Entities.direction import Direction
 from Map.collision_types import CollisionTypes
+from paths import resource_path
 
 
 class Entity(pygame.sprite.Sprite):
@@ -17,7 +18,7 @@ class Entity(pygame.sprite.Sprite):
         super().__init__()
 
         try:
-            self.image_right = pygame.image.load(image_path).convert_alpha()
+            self.image_right = pygame.image.load(resource_path(image_path)).convert_alpha()
         except pygame.error as e:
             print(f"Error loading player image: {e}")
             self.image_right = pygame.Surface(size)
@@ -94,10 +95,10 @@ class Entity(pygame.sprite.Sprite):
 
         attack_reg = re.compile(fr".*_attack_.*")
 
-        for file in os.listdir(path):
+        for file in os.listdir(resource_path(path)):
             if attack_reg.match(file):
                 try:
-                    self.attack_frames_right.append(pygame.image.load(f"{path}/{file}").convert_alpha())
+                    self.attack_frames_right.append(pygame.image.load(resource_path(f"{path}/{file}")).convert_alpha())
                 except pygame.error as e:
                     print(f"couldn't load {path + file}: {e}")
 

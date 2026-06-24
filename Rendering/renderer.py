@@ -4,6 +4,7 @@ import pygame
 from Map.Objects.Interactables.pedestal import Pedestal
 from Rendering import camera
 from Settings.settings import Settings
+from paths import resource_path
 
 _coin_image = None
 _coin_font = None
@@ -15,7 +16,7 @@ def _get_coin_image():
 
     global _coin_image
     if _coin_image is None:
-        img = pygame.image.load("Map/Textures/coins/coin_gold.png").convert_alpha()
+        img = pygame.image.load(resource_path("Map/Textures/coins/coin_gold.png")).convert_alpha()
         _coin_image = pygame.transform.scale(img, (img.get_width() * 4, img.get_height() * 4))
     return _coin_image
 
@@ -39,7 +40,7 @@ def _get_small_coin_font():
 def _get_small_coin_image():
     global _small_coin_image
     if _small_coin_image is None:
-        img = pygame.image.load("Map/Textures/coins/coin_gold.png").convert_alpha()
+        img = pygame.image.load(resource_path("Map/Textures/coins/coin_gold.png")).convert_alpha()
         _small_coin_image = pygame.transform.scale(img, (img.get_width() * 2, img.get_height() * 2))
 
     return _small_coin_image
@@ -47,7 +48,7 @@ def _get_small_coin_image():
 def _get_background_image(screen_size):
     global _background
     if _background is None:
-        _background = pygame.image.load("Map/Textures/backgrounds/background.png").convert_alpha()
+        _background = pygame.image.load(resource_path("Map/Textures/backgrounds/background.png")).convert_alpha()
     if _background.get_size() != screen_size:
         _background = pygame.transform.scale(_background, screen_size)
     return _background
