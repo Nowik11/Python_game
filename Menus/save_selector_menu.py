@@ -17,7 +17,8 @@ def create_save_selector_menu(screen, game_load):
         title="Choose save file",
         width=screen.get_width(),
         height=screen.get_height(),
-        theme=get_custom_theme()
+        theme=get_custom_theme(),
+        keyboard_ignore_nonphysical=False
     )
 
     for i in range(4):

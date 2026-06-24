@@ -33,7 +33,8 @@ def create_settings_menu(screen, settings, settings_update):
     settingsMenu = pm.Menu(title="Settings",
                            width=screen.get_width(),
                            height=screen.get_height(),
-                           theme=get_custom_theme() )
+                           theme=get_custom_theme(),
+                           keyboard_ignore_nonphysical=False)
 
     settingsMenu.add.range_slider(title="FPS",
                                   default= settings.fps/15,
@@ -46,7 +47,8 @@ def create_settings_menu(screen, settings, settings_update):
                                   slider_color = (60, 60, 60),
                                   slider_selected_color = (60, 60, 60),
                                   slider_text_value_color = (255, 255, 255),
-                                  slider_text_value_bgcolor = (60, 60, 60))
+                                  slider_text_value_bgcolor = (60, 60, 60),
+                                  repeat_keys = False)
 
     settingsMenu.add.toggle_switch(title="Fullscreen",
                                    default=settings.is_fullscreen,

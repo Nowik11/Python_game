@@ -202,7 +202,7 @@ class Player(Entity):
         self.damage_multiplier +=value
 
     def die(self):
-        pass
+        self.game.die()
 
     def attack(self):
         facing = 1 if self.direction == Direction.RIGHT else -1

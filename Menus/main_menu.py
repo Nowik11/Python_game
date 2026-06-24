@@ -12,7 +12,9 @@ def create_main_menu(screen, settings, settings_update, load_game):
     mainMenu = pm.Menu(title="Main Menu",
                        width=screen.get_width(),
                        height=screen.get_height(),
-                       theme=get_custom_theme())
+                       theme=get_custom_theme(),
+                       keyboard_ignore_nonphysical=False
+                       )
 
     mainMenu.add.button(title="Start game", action=create_save_selector_menu(screen, load_game) )
 
