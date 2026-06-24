@@ -1,10 +1,19 @@
 class Camera:
+    """
+    Camera object used to track and render only visible objects
+    """
     def __init__(self, screen_size, smoothing = 0.5):
         self.screen_size = screen_size
         self.offset = (0, 0)
         self.smoothing = smoothing
 
     def follow(self, player_position, level_size):
+        """
+        Follows the position of the player using smoothing, blocks camera not to cross level borders
+        :param player_position:
+        :param level_size:
+        :return:
+        """
 
         desired_pos = (
             player_position[0] - self.screen_size[0] / 2,
@@ -25,9 +34,9 @@ class Camera:
             )
 
     def apply(self, rect):
-        #used for static objects
+        """used for static objects"""
         return rect.move(round(-self.offset[0]), round(-self.offset[1]))
 
     def apply_point(self, point):
-        #used for entities
+        """used for entities"""
         return round(point[0] - self.offset[0]), round(point[1] - self.offset[1])

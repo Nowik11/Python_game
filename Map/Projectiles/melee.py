@@ -6,9 +6,20 @@ from Map.collision_types import CollisionTypes
 
 
 def no_gravity(body, gravity, damping, dt):
+    """
+    No gravity function
+    :param body:
+    :param gravity:
+    :param damping:
+    :param dt:
+    :return:
+    """
     pymunk.Body.update_velocity(body, (0, 0), damping, dt)
 
 class Melee(Projectile):
+    """
+    Melee unmovable projectile, used to unify damage from attacks
+    """
     def __init__(self, game, position, damage,size,lifetime, owner=None):
         super().__init__(game, position, (0,0), "empty.png", size, damage, owner)
 
@@ -22,8 +33,13 @@ class Melee(Projectile):
         self.lived = lifetime
 
     def update(self,game):
+        """
+        Update the melee projectile, and decrease its lifetime
+        :param game:
+        :return:
+        """
+
         lived = self.lived - game.dt
 
         if lived < 0:
-            self.game.space.remove(self.shape)
-            self.game.projectiles.remove(self)
+            self.destroy()

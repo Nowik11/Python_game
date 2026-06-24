@@ -18,7 +18,7 @@ def create_credits_menu(screen):
     creditsMenu.add.label(title="Nowicki Szymon")
 
     creditsMenu.add.label(title="Lead artist:", font_size=25, font_color=(255, 255, 0))
-    creditsMenu.add.label(title="Claude")
+    creditsMenu.add.label(title="Klaudiusz Opusiński")
 
 
     creditsMenu.add.label(title="")

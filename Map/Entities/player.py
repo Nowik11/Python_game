@@ -234,6 +234,7 @@ class Player(Entity):
         if self.immunity_time == 0:
             self.health -= amount
             self.flash_damage()
+            self.game.play_sound("take_damage")
             if self.health <= 0:
                 self.die()
             self.immunity_time = 0.5
@@ -256,6 +257,7 @@ class Player(Entity):
         self.damage_multiplier +=value
 
     def die(self):
+        self.game.play_sound("death")
         self.game.set_dead_state()
 
     def attack(self):
@@ -270,6 +272,7 @@ class Player(Entity):
         chosen_weapon = self.weapons[self.chosen_weapon]
         projectile = chosen_weapon.spawn_projectile(spawn_pos, self.damage_multiplier, velocity,facing, self)
         self.game.add_projectile(projectile)
+        self.game.play_sound("attack")
 
         if chosen_weapon.projectile == ProjectileEmitted.MELEE:
             self.is_attacking = True

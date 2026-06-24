@@ -139,6 +139,15 @@ class Game:
 
         self.game_state = GameState.MAIN_MENU
 
+    def play_sound(self, name):
+        """
+        Play a one-shot sound effect by name, if the sound manager is ready
+        :param name:
+        :return:
+        """
+        if self.sound_manager is not None:
+            self.sound_manager.play_sound(name)
+
     def set_playing_state(self):
         pygame.key.set_repeat(int(1000 / self.settings.fps))
 

@@ -1,7 +1,8 @@
 from Map.Entities.direction import Direction
 from Map.Entities.enemy import Enemy
 from Map.Projectiles.melee import Melee
-
+from Map.collision_types import CollisionTypes
+from pymunk import ShapeFilter
 
 class Zombie(Enemy):
     """
@@ -57,9 +58,13 @@ class Zombie(Enemy):
 
         if self.attack_elapsed > self.attack_time * 0.5 and not self.attack_added:
             facing = 1 if self.direction == Direction.RIGHT else -1
+            projectile =  Melee(game, (self.body.position[0] + facing * (self.size[0]), self.body.position[1]),
+                      self.weapon_damage, (self.size[0] / 2, self.size[1] / 2), self.attack_time * 0.45, self)
+            projectile.shape.filter = ShapeFilter(
+            categories=CollisionTypes.PROJECTILE.value,
+            mask=ShapeFilter.ALL_MASKS() ^ (CollisionTypes.COLLECTABLE.value + CollisionTypes.PROJECTILE.value + CollisionTypes.TILE.value + CollisionTypes.ENEMY.value))
             game.add_projectile(
-                Melee(game, (self.body.position[0] + facing * (self.size[0]), self.body.position[1]),
-                      self.weapon_damage, (self.size[0] / 2, self.size[1] / 2), self.attack_time * 0.45))
+                projectile)
             self.attack_added = True
             
         if idx < len(frames):

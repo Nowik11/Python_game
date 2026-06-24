@@ -7,6 +7,9 @@ from Map.collision_types import CollisionTypes
 
 
 class Projectile(Entity):
+    """
+    Default class to implement projectiles
+    """
     def __init__(self, game, position, velocity, image_path, size, damage, owner=None):
 
         super().__init__(position,f"Map/Textures/projectiles/{image_path}", 1,1,size, game)
@@ -30,6 +33,10 @@ class Projectile(Entity):
         self.damage = damage
 
     def destroy(self):
+        """
+        Destroys projectile 
+        :return:
+        """
         self.game.space.remove(self.shape)
         if self in self.game.projectiles:
             self.game.projectiles.remove(self)
