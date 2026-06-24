@@ -37,7 +37,7 @@ class Keymap:
         return {action: pygame.key.name(getattr(self, action)) for action in self.action_names()}
 
     @staticmethod
-    def from_dict(cls, data: dict) -> "Keymap":
+    def from_dict(data: dict) -> "Keymap":
         keymap = Keymap()
         for action, key_name in data.items():
             if action in Keymap.action_names():
