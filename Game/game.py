@@ -12,12 +12,13 @@ from Levels.level import Level
 
 
 from Map.Entities.player import Player
-from Map.Projectiles.projectile import Projectile
 from Map.collision_types import CollisionTypes
 from Rendering import renderer
 from Rendering.camera import Camera
 from Settings.settings import Settings
 from paths import resource_path
+
+from Sounds.SoundManager import SoundManager
 
 from Menus.pause_menu import create_pause_menu
 from Menus.main_menu import create_main_menu
@@ -95,60 +96,70 @@ class Game:
 
     collision_handler = None
 
+    sound_manager = None
+
     ### SETUP SECTION ###
 
     def setup_main_menu(self):
         self.main_menu = create_main_menu(
             self.screen, self.settings,
-            self.initialize_settings, self.load_game
+            self.apply_settings, self.load_game
         )
 
     def setup_pause_menu(self):
         self.pause_menu = create_pause_menu(
-            self.screen, self.settings, self.initialize_settings,
-            lambda: self.set_game_state(GameState.MAIN_MENU),
-            lambda: self.set_game_state(GameState.PLAYING)
+            self.screen, self.settings, self.apply_settings,
+            self.set_main_menu_state,
+            self.set_playing_state
         )
 
     def setup_death_menu(self):
         self.death_menu = create_death_menu(
             self.screen,
-            lambda: self.set_game_state(GameState.MAIN_MENU),
+            self.set_main_menu_state,
             lambda: self.load_game(self.save_file_path) )
 
-    def die(self):
-        self.set_game_state(GameState.DEAD)
+    def set_paused_state(self):
+        pygame.key.set_repeat(0)
+        self.frozen_frame = self.screen.copy()
+        self.pause_overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
+        self.pause_overlay.fill((0, 0, 0, 120))
+        self.setup_pause_menu()
 
-    def set_game_state(self, state : GameState) -> None:
-        if state == GameState.PAUSED:
-            pygame.key.set_repeat(0)
-            self.frozen_frame = self.screen.copy()
-            self.pause_overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
-            self.pause_overlay.fill((0,0,0,120))
-            self.setup_pause_menu()
+        self.sound_manager.pause_music()
 
-        elif state == GameState.MAIN_MENU:
-            pygame.key.set_repeat(0)
-            self.frozen_frame = None
-            self.setup_main_menu()
+        self.game_state = GameState.PAUSED
 
-        elif state == GameState.PLAYING:
-            pygame.key.set_repeat(int(1000 / self.settings.fps))
+    def set_main_menu_state(self):
+        pygame.key.set_repeat(0)
+        self.frozen_frame = None
+        self.setup_main_menu()
 
-        elif state == GameState.DEAD:
-            pygame.key.set_repeat(0)
-            self.setup_death_menu()
+        self.sound_manager.pause_music()
 
-        self.game_state = state
+        self.game_state = GameState.MAIN_MENU
 
-    def initialize_game_pads(self):
+    def set_playing_state(self):
+        pygame.key.set_repeat(int(1000 / self.settings.fps))
+
+        self.sound_manager.play_music()
+
+        self.game_state = GameState.PLAYING
+
+    def set_dead_state(self):
+        pygame.key.set_repeat(0)
+        self.setup_death_menu()
+
+        self.game_state = GameState.DEAD
+
+    def setup_game_pads(self):
         self.game_pads = []
         for i in range(pygame.joystick.get_count()):
             pad = pygame.joystick.Joystick(i)
             pad.init()
             self.game_pads.append(pad)
 
-    def initialize_settings(self):
+    def apply_settings(self):
         if self.settings.is_fullscreen:
             self.screen = pygame.display.set_mode(
                 (0,0),
@@ -165,6 +176,8 @@ class Game:
 
         if self.camera is not None:
             self.camera.screen_size = (self.settings.screen_width, self.settings.screen_height)
+
+        self.sound_manager.set_volume(self.settings.sfx_volume, self.settings.music_volume )
 
         self.setup_main_menu()
         self.setup_pause_menu()
@@ -187,13 +200,17 @@ class Game:
         """
 
         pygame.init()
+        pygame.mixer.init()
         pygame.joystick.init()
-        self.initialize_game_pads()
+        self.setup_game_pads()
+
+        self.sound_manager = SoundManager()
+        self.sound_manager.change_music("main_theme")
 
         self.settings = Settings.load_settings()
+        self.apply_settings()
 
         self.set_window_icon()
-        self.initialize_settings()
         pygame.display.set_caption("Dungeon Crawler")
 
         self.camera = Camera((self.settings.screen_width, self.settings.screen_height))
@@ -202,7 +219,7 @@ class Game:
         self.collision_handler.setup_collision_handlers()
 
         #self.setup_menus()
-        self.set_game_state(GameState.MAIN_MENU)
+        self.set_main_menu_state()
         self.main_loop()
 
     ### Level loading
@@ -272,9 +289,9 @@ class Game:
                 if event.type == pygame.QUIT:
                     self.is_running = False
                 elif ((event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE) or (event.type == pygame.JOYBUTTONDOWN and event.button == 7) ) and self.game_state == GameState.PLAYING:
-                    self.set_game_state(GameState.PAUSED)
+                    self.set_paused_state()
                 elif event.type == pygame.JOYDEVICEADDED or event.type == pygame.JOYDEVICEREMOVED:
-                    self.initialize_game_pads()
+                    self.setup_game_pads()
 
 
             if self.game_state == GameState.PLAYING:
@@ -328,8 +345,6 @@ class Game:
             else:
                 safe_events.append(e)
 
-        for e in safe_events:
-            print(e)
         return safe_events
 
 
@@ -491,7 +506,7 @@ class Game:
             self.player = Player((32, 96), self)
             self.level = Level("level0", self)
 
-        self.set_game_state(GameState.PLAYING)
+        self.set_playing_state()
 
     def save_game(self):
         save_file_data = {

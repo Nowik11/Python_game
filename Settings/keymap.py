@@ -15,9 +15,9 @@ class Keymap:
     change_weapon_slot_up: int = pygame.K_r
     change_weapon_slot_down: int = pygame.K_f
 
-    @classmethod
-    def action_names(cls):
-        return [f.name for f in fields(cls)]
+    @staticmethod
+    def action_names():
+        return [f.name for f in fields(Keymap)]
 
     def get_key(self, action: str) -> int:
         return getattr(self, action)
@@ -36,11 +36,11 @@ class Keymap:
     def to_dict(self) -> dict:
         return {action: pygame.key.name(getattr(self, action)) for action in self.action_names()}
 
-    @classmethod
+    @staticmethod
     def from_dict(cls, data: dict) -> "Keymap":
-        keymap = cls()
+        keymap = Keymap()
         for action, key_name in data.items():
-            if action in cls.action_names():
+            if action in Keymap.action_names():
                 try:
                     keymap.set_key(action, pygame.key.key_code(key_name))
                 except ValueError:

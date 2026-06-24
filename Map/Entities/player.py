@@ -4,7 +4,6 @@ from typing import override
 import pygame
 import pymunk
 
-from Game.game import Game
 from Map.Entities.direction import Direction
 from Map.Entities.entity import Entity
 from Map.Weapons.weapon import Weapon, ProjectileEmitted
@@ -204,7 +203,7 @@ class Player(Entity):
         self.damage_multiplier +=value
 
     def die(self):
-        self.game.die()
+        self.game.set_dead_state()
 
     def attack(self):
         facing = 1 if self.direction == Direction.RIGHT else -1

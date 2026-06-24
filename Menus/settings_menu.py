@@ -24,6 +24,9 @@ def create_settings_menu(screen, settings, settings_update):
         settings.screen_width = res[0][1][0] if not res is None else settings.screen_width
         settings.screen_height = res[0][1][1] if not res is None else settings.screen_height
 
+        settings.music_volume = data.get('music_volume', settings.music_volume)
+        settings.sfx_volume = data.get('sfx_volume', settings.sfx_volume)
+
         settings.save_settings()
         settings_update()
         settingsMenu.reset(1)
@@ -49,6 +52,32 @@ def create_settings_menu(screen, settings, settings_update):
                                   slider_text_value_color = (255, 255, 255),
                                   slider_text_value_bgcolor = (60, 60, 60),
                                   repeat_keys = False)
+
+    settingsMenu.add.range_slider(title="Music_Volume",
+                                  default=settings.music_volume,
+                                  range_values=(0.0, 1.0),
+                                  increment=0.05,
+                                  rangeslider_id="music_volume",
+                                  range_line_height=5,
+                                  range_text_value_tick_thick=5,
+                                  slider_color=(60, 60, 60),
+                                  slider_selected_color=(60, 60, 60),
+                                  slider_text_value_color=(255, 255, 255),
+                                  slider_text_value_bgcolor=(60, 60, 60),
+                                  repeat_keys=False)
+
+    settingsMenu.add.range_slider(title="SFX_Volume",
+                                  default=settings.sfx_volume,
+                                  range_values=(0.0, 1.0),
+                                  increment=0.05,
+                                  rangeslider_id="sfx_volume",
+                                  range_line_height=5,
+                                  range_text_value_tick_thick=5,
+                                  slider_color=(60, 60, 60),
+                                  slider_selected_color=(60, 60, 60),
+                                  slider_text_value_color=(255, 255, 255),
+                                  slider_text_value_bgcolor=(60, 60, 60),
+                                  repeat_keys=False)
 
     settingsMenu.add.toggle_switch(title="Fullscreen",
                                    default=settings.is_fullscreen,

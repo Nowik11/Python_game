@@ -1,5 +1,4 @@
 import json
-import pygame
 import os
 from pathlib import Path
 
@@ -17,6 +16,8 @@ class Settings:
     is_fullscreen: bool = False
     screen_width: int = 800
     screen_height: int = 600
+    music_volume: float = 0.5
+    sfx_volume: float = 0.5
     keymap : Keymap = field(default_factory=Keymap)
 
     def save_settings(self,  filepath: str = settings_path):
@@ -30,6 +31,8 @@ class Settings:
                 'is_fullscreen': self.is_fullscreen,
                 'screen_width': self.screen_width,
                 'screen_height': self.screen_height,
+                'music_volume': self.music_volume,
+                'sfx_volume': self.sfx_volume,
                 'keymap': self.keymap.to_dict()
             }
 
@@ -58,6 +61,8 @@ class Settings:
                 is_fullscreen=settings_data.get('is_fullscreen', False),
                 screen_width=settings_data.get('screen_width', 800),
                 screen_height=settings_data.get('screen_height', 600),
+                music_volume=settings_data.get('music_volume', 0.5),
+                sfx_volume=settings_data.get('sfx_volume', 0.5),
                 keymap=keymap
             )
 
