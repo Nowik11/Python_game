@@ -1,11 +1,7 @@
-import random
-from dataclasses import dataclass
-
 import pygame
 import os
 
 from dataclasses import dataclass
-from pymunk import Space
 from pymunk import Space, space
 
 from Levels.level import Level
@@ -28,6 +24,19 @@ class GameState(Enum):
     PLAYING = auto()
     PAUSED = auto()
 
+@dataclass
+class InputState:
+    move_left: bool = False
+    move_right: bool = False
+    look_up: bool = False
+    look_down: bool = False
+    jump: bool = False
+    attack: bool = False
+    interact: bool = False
+    inventory: bool = False
+    change_weapon_slot_up: bool = False
+    change_weapon_slot_down: bool = False
+
 
 @dataclass
 class Game:
@@ -42,7 +51,8 @@ class Game:
     space = Space()
     space.gravity = (0, 400)
     dt = 0
-    keys = None
+    state : InputState = None
+    game_pads = []
 
     save_file_path = None
 
@@ -216,9 +226,18 @@ class Game:
 
         self.game_state = state
 
+    def initialize_game_pads(self):
+        self.game_pads = []
+        for i in range(pygame.joystick.get_count()):
+            pad = pygame.joystick.Joystick(i)
+            pad.init()
+            self.game_pads.append(pad)
+
     def initialize(self):
 
         pygame.init()
+        pygame.joystick.init()
+        self.initialize_game_pads()
 
         self.settings = Settings.load_settings()
 
@@ -255,7 +274,6 @@ class Game:
         except ValueError:
             print("error")
 
-
     ### GAME LOOP ###
 
     def main_loop(self):
@@ -271,10 +289,13 @@ class Game:
                 continue
 
             for event in events:
+                print(event)
                 if event.type == pygame.QUIT:
                     self.is_running = False
-                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and self.game_state == GameState.PLAYING:
+                elif ((event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE) or (event.type == pygame.JOYBUTTONDOWN and event.button == 7) ) and self.game_state == GameState.PLAYING:
                     self.set_game_state(GameState.PAUSED)
+                elif event.type == pygame.JOYDEVICEADDED or event.type == pygame.JOYDEVICEREMOVED:
+                    self.initialize_game_pads()
 
 
             if self.game_state == GameState.PLAYING:
@@ -307,7 +328,7 @@ class Game:
         # fraction into the next physics step; used to interpolate rendered positions
         self.alpha = self.accumulator / self.step_time
 
-        self.keys = pygame.key.get_pressed()
+        self.gather_input()
 
         # Update player
         self.player.update(self)
@@ -338,6 +359,47 @@ class Game:
         if self.change_level_stats is not None:
             self.change_level(self.change_level_stats[0], self.change_level_stats[1])
             self.change_level_stats = None
+
+    def gather_input(self):
+        state = InputState()
+        keys = pygame.key.get_pressed()
+        m = self.settings.keymap
+
+        state.move_left = keys[m.move_left]
+        state.move_right = keys[m.move_right]
+        state.look_up = keys[m.look_up]
+        state.look_down = keys[m.look_down]
+        state.jump = keys[m.jump]
+        state.attack = keys[m.attack]
+        state.interact = keys[m.interact]
+        state.inventory = keys[m.inventory]
+        state.change_weapon_slot_up = keys[m.change_weapon_slot_up]
+        state.change_weapon_slot_down = keys[m.change_weapon_slot_down]
+
+        for pad in self.game_pads:
+            axis_x = pad.get_axis(0)
+            if axis_x < -0.3:
+                state.move_left = True
+            elif axis_x > 0.3:
+                state.move_right = True
+
+            axis_y = pad.get_axis(1)
+            if axis_y < -0.3:
+                state.look_down = True
+            elif axis_y > 0.3:
+                state.look_up = True
+
+            r_trigger = pad.get_axis(5)
+            if r_trigger > 0.5:
+                state.attack = True
+
+            hat = pad.get_hat(0)  # d-pad
+            if hat[1] == 1: state.change_weapon_slot_up = True
+            if hat[1] == -1: state.change_weapon_slot_down = True
+
+            if pad.get_button(0):
+                state.jump = True
+        self.state = state
 
     def _snapshot_positions(self):
         # store the pre-step position of every moving sprite for render interpolation

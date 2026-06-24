@@ -121,14 +121,14 @@ class Player(Entity):
         vx = 0
         vy = self.body.velocity.y
 
-        if game.keys[game.settings.keymap.move_left]:  # Left movement
+        if game.state.move_left:  # Left movement
             vx = -self.speed_x
             self.direction = Direction.LEFT
-        if game.keys[game.settings.keymap.move_right]:  # Right movement
+        if game.state.move_right:  # Right movement
             vx = self.speed_x
             self.direction = Direction.RIGHT
 
-        if game.keys[game.settings.keymap.look_up]:
+        if game.state.look_up:
             self.is_looking_up = True
         else:
             self.is_looking_up = False
@@ -136,7 +136,7 @@ class Player(Entity):
         # Logika skoku TODO : przepisać to
         self.can_jump = self.is_on_ground()
 
-        if game.keys[game.settings.keymap.jump]:
+        if game.state.jump:
             if self.can_jump and not self.space_pressed_last_frame:
 
                 self.is_jumping = True
@@ -157,14 +157,14 @@ class Player(Entity):
             if not self.can_jump:
                 self.is_jumping = False
 
-        if game.keys[game.settings.keymap.attack] and self.attack_cooldown == 0:
+        if game.state.attack and self.attack_cooldown == 0:
             self.attack()
 
-        if game.keys[game.settings.keymap.change_weapon_slot_up]:
+        if game.state.change_weapon_slot_up:
             self.change_weapon(True)
-        if game.keys[game.settings.keymap.change_weapon_slot_down]:
+        if game.state.change_weapon_slot_down:
             self.change_weapon(False)
-        if game.keys[game.settings.keymap.interact]:
+        if game.state.interact:
 
             self.interacted = True
 
