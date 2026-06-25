@@ -1,8 +1,8 @@
 {
     "fps": 90,
-    "is_fullscreen": true,
-    "screen_width": 800,
-    "screen_height": 600,
+    "is_fullscreen": false,
+    "screen_width": 1280,
+    "screen_height": 720,
     "music_volume": 1.0,
     "sfx_volume": 1.0,
     "keymap": {

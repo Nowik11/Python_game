@@ -47,6 +47,6 @@ def get_default_menu(title : str, screen, **kwargs):
         height=screen.get_height(),
         theme=custom_theme.copy(),
         keyboard_ignore_nonphysical=False,
-        mouse_motion_selection=True,
+        #mouse_motion_selection=True,
         **kwargs
     )

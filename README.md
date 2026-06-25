@@ -67,7 +67,7 @@ Defaults (rebindable in **Settings → Keybinds**; a gamepad is also supported i
 | Move left / right | `A` / `D` | `X axis`      |
 | Look up / down | `W` / `S`  | `Y Axis`      |
 | Jump | `Space`    | `A`           |
-| Attack | `Q`        | `RB`          |
+| Attack | `Q`        | `RT`          |
 | Interact | `E`        | `X`           |
 | Next / previous weapon | `R` / `F`  | `UP` / `DOWN` |
 | Pause | `Esc`      | `MENU`        |
@@ -113,7 +113,7 @@ Levels/            Level loading and data
   Saved/             Save files (user data)
 
 Rendering/         renderer.py (draw pipeline) and camera.py (smooth follow camera)
-Menus/             Main, pause, settings, keybind, save-selector and death menus
+Menus/             Main, credits, pause, settings, keybind, save-selector and death menus
 Settings/          Settings + keymap, loaded/saved as JSON
 Sounds/            SoundManager + audio assets (SFX and music)
 tests/             pytest unit tests

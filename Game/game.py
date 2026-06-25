@@ -317,8 +317,8 @@ class Game:
         except Exception:
             try:
                 self.space.remove(*self.space.bodies, *self.space.shapes, *self.space.constraints)
-            except Exception:
-                print("Warning: failed to fully clear physics space during cleanup.")
+            except Exception as e:
+                print(f"Warning: failed to fully clear physics space during cleanup.\n{e}")
 
 
     ### GAME LOOP ###
@@ -418,7 +418,6 @@ class Game:
                 self.screen.blit(self.pause_overlay, (0, 0))
 
             menu.get_current().update(self.filter_events(events) )
-            #menu.get_current().update(events)
             menu.draw(self.screen)
 
     def game_update(self):
