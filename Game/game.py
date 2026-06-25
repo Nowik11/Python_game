@@ -1,6 +1,7 @@
 import pygame
 import os
 import json
+import ctypes
 
 from dataclasses import dataclass
 
@@ -25,6 +26,15 @@ from Menus.main_menu import create_main_menu
 from Menus.death_menu import create_death_menu
 
 from enum import Enum, auto
+
+
+def set_system_cursor_visible(visible: bool):
+    if visible:
+        while ctypes.windll.user32.ShowCursor(True) < 0:
+            pass
+    else:
+        while ctypes.windll.user32.ShowCursor(False) >= 0:
+            pass
 
 class GameState(Enum):
     """
@@ -70,6 +80,8 @@ class Game:
     dt = 0
     state : InputState = None
     game_pads = []
+    mouse_last_active = 0
+    mouse_timeout = 1
 
     save_file_path = None
 
@@ -345,6 +357,8 @@ class Game:
                 elif event.type == pygame.JOYDEVICEADDED or event.type == pygame.JOYDEVICEREMOVED:
                     self.setup_game_pads()
 
+            self.update_cursor_visibility(events)
+
 
             if self.game_state == GameState.PLAYING:
                 self.game_update()
@@ -518,6 +532,19 @@ class Game:
             if pad.get_button(2):
                 state.interact = True
         self.state = state
+
+    def update_cursor_visibility(self, events):
+        mouse_active = any(e.type in (
+            pygame.MOUSEMOTION,
+            pygame.MOUSEBUTTONDOWN,
+            pygame.MOUSEBUTTONUP
+        ) for e in events)
+
+        if mouse_active:
+            self.mouse_last_active = pygame.time.get_ticks() / 1000
+
+        mouse_present = (pygame.time.get_ticks() / 1000 - self.mouse_last_active) < self.mouse_timeout
+        set_system_cursor_visible(mouse_present)
 
     def _snapshot_positions(self):
         """

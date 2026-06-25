@@ -120,6 +120,9 @@ def keybind_menu(screen, settings):
         saves the keybind settings and returns to the previous menu
         :return:
         """
+        if keybind_menu.is_listening:
+            previous_action = keybind_menu._listening_action
+            keybind_menu.get_widget(previous_action).set_title(button_label(previous_action))
         keybind_menu._listening_action = None
         settings.save_settings()
         keybind_menu.reset(1)
