@@ -3,6 +3,8 @@ import os
 
 from pygame_menu.locals import POSITION_CENTER
 from .helper_functions import get_custom_theme
+from .helper_functions import get_default_menu
+
 from paths import user_data_path
 
 def create_save_selector_menu(screen, game_load):
@@ -23,13 +25,7 @@ def create_save_selector_menu(screen, game_load):
         save_menu.get_widget(f"{id}_save").set_title("New game")
         os.remove(save_path)
 
-    save_menu = pm.Menu(
-        title="Choose save file",
-        width=screen.get_width(),
-        height=screen.get_height(),
-        theme=get_custom_theme(),
-        keyboard_ignore_nonphysical=False
-    )
+    save_menu = get_default_menu("Choose save file", screen)
 
     for i in range(4):
         slot_id = i + 1

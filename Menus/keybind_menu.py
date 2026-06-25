@@ -77,11 +77,11 @@ def keybind_menu(screen, settings):
         :param action:
         :return:
         """
-        if keybindMenu.is_listening:
-            previous_action = keybindMenu._listening_action
-            keybindMenu.get_widget(previous_action).set_title(button_label(previous_action))
-        keybindMenu.start_listening(action)
-        keybindMenu.get_widget(action).set_title(f"{action.replace('_', ' ').title()}: Press a key...")
+        if keybind_menu.is_listening:
+            previous_action = keybind_menu._listening_action
+            keybind_menu.get_widget(previous_action).set_title(button_label(previous_action))
+        keybind_menu.start_listening(action)
+        keybind_menu.get_widget(action).set_title(f"{action.replace('_', ' ').title()}: Press a key...")
 
     def on_keybind_change(action: str, key_code: int) -> None:
         """
@@ -91,11 +91,11 @@ def keybind_menu(screen, settings):
         :return:
         """
         if key_code == pygame.K_ESCAPE:
-            keybindMenu.get_widget(action).set_title(button_label(action))
+            keybind_menu.get_widget(action).set_title(button_label(action))
             return
 
         settings.keymap.set_key(action, key_code)
-        keybindMenu.get_widget(action).set_title(button_label(action))
+        keybind_menu.get_widget(action).set_title(button_label(action))
         conflict_checker()
 
     def conflict_checker():
@@ -107,7 +107,7 @@ def keybind_menu(screen, settings):
             key = settings.keymap.get_key(action)
             conflict = settings.keymap.find_action_for_key(key, exclude=action)
 
-            widget = keybindMenu.get_widget(action)
+            widget = keybind_menu.get_widget(action)
             if conflict is not None:
                 widget._font_color = (255,0,0)
                 widget._font_selected_color = (255,0,0)
@@ -120,9 +120,9 @@ def keybind_menu(screen, settings):
         saves the keybind settings and returns to the previous menu
         :return:
         """
-        keybindMenu._listening_action = None
+        keybind_menu._listening_action = None
         settings.save_settings()
-        keybindMenu.reset(1)
+        keybind_menu.reset(1)
 
     def reset_to_defaults():
         """
@@ -132,10 +132,10 @@ def keybind_menu(screen, settings):
         defaults = Keymap()
         for action in Keymap.action_names():
             settings.keymap.set_key(action, defaults.get_key(action))
-            keybindMenu.get_widget(action).set_title(button_label(action))
-            keybindMenu._listening_action = None
+            keybind_menu.get_widget(action).set_title(button_label(action))
+            keybind_menu._listening_action = None
 
-    keybindMenu = RebindMenu(
+    keybind_menu = RebindMenu(
         title="Keybindings",
         width=screen.get_width(),
         height=screen.get_height(),
@@ -145,18 +145,18 @@ def keybind_menu(screen, settings):
     )
 
     for action in Keymap.action_names():
-        keybindMenu.add.button(
+        keybind_menu.add.button(
             button_label(action),
             on_action_clicked,
             action,
             button_id=action,
         )
 
-    add_filler_label(keybindMenu)
-    keybindMenu.add.button("Reset to Defaults", reset_to_defaults)
-    keybindMenu.add.button("Save and return", save)
+    add_filler_label(keybind_menu)
+    keybind_menu.add.button("Reset to Defaults", reset_to_defaults)
+    keybind_menu.add.button("Save and return", save)
 
     conflict_checker()
 
-    resize_buttons(keybindMenu)
-    return keybindMenu
+    resize_buttons(keybind_menu)
+    return keybind_menu

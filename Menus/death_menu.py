@@ -1,6 +1,7 @@
 import pygame_menu as pm
 
 from .helper_functions import get_custom_theme
+from .helper_functions import get_default_menu
 
 def create_death_menu(screen,back_to_menu, restart_from_last_save ):
     """
@@ -11,19 +12,14 @@ def create_death_menu(screen,back_to_menu, restart_from_last_save ):
     :return:
     """
 
-    deathMenu = pm.Menu(title="Death Menu",
-                       width=screen.get_width(),
-                       height=screen.get_height(),
-                       theme=get_custom_theme(),
-                       keyboard_ignore_nonphysical=False,
-                       )
+    death_menu = get_default_menu("Death Menu",screen)
 
-    deathMenu.add.label(title="YOU DIED", font_color = (255,0,0), font_size = 50, background_color = (0,0,0))
+    death_menu.add.label(title="YOU DIED", font_color = (255,0,0), font_size = 50, background_color = (0,0,0))
 
 
 
-    deathMenu.add.button(title="Respawn", action=restart_from_last_save)
+    death_menu.add.button(title="Respawn", action=restart_from_last_save)
 
-    deathMenu.add.button(title="Main Menu", action=back_to_menu)
+    death_menu.add.button(title="Main Menu", action=back_to_menu)
 
-    return deathMenu
+    return death_menu

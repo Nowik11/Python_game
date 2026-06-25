@@ -426,7 +426,7 @@ class Game:
         Performs update for pymunk engine, calls for updates of all entities, updates camera and renders screen
         :return:
         """
-        # run physics engine with higher number or reps / sec to prevent object phasing
+        # run physics engine with higher number of reps / sec to prevent object phasing
         self.accumulator += self.dt
         step_time = self.step_time_mult / self.settings.fps
         while self.accumulator >= step_time:

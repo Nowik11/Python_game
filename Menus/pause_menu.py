@@ -1,8 +1,6 @@
-import pygame_menu as pm
-
 from .settings_menu import create_settings_menu
 from .helper_functions import resize_buttons
-from .helper_functions import get_custom_theme
+from .helper_functions import get_default_menu
 
 # Main Function
 def create_pause_menu(screen, settings, settings_update, on_exit, on_game_resume):
@@ -15,21 +13,16 @@ def create_pause_menu(screen, settings, settings_update, on_exit, on_game_resume
     :param on_game_resume:
     :return:
     """
-    theme = get_custom_theme().copy()
-    theme.background_color = (0,0,0,0)
 
-    pauseMenu = pm.Menu(title="Paused",
-                       width=screen.get_width(),
-                       height=screen.get_height(),
-                       theme=theme,
-                        keyboard_ignore_nonphysical=False
-                        )
+    pause_menu = get_default_menu("Paused", screen)
 
-    pauseMenu.add.button(title="Resume", action=on_game_resume)
+    pause_menu._theme.background_color += (0,)
 
-    pauseMenu.add.button(title="Settings", action=create_settings_menu(screen, settings, settings_update))
+    pause_menu.add.button(title="Resume", action=on_game_resume)
 
-    pauseMenu.add.button(title="Exit", action=on_exit)
+    pause_menu.add.button(title="Settings", action=create_settings_menu(screen, settings, settings_update))
 
-    resize_buttons(pauseMenu)
-    return pauseMenu
+    pause_menu.add.button(title="Exit", action=on_exit)
+
+    resize_buttons(pause_menu)
+    return pause_menu
