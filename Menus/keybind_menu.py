@@ -7,6 +7,8 @@ from .helper_functions import resize_buttons
 from .helper_functions import get_custom_theme
 from .helper_functions import add_filler_label
 
+gamepad_no_keybind_flag = 2 ** 16
+
 class RebindMenu(pm.Menu):
     """
     extension of the menu class used for changing keyboard keybinds
@@ -41,7 +43,7 @@ class RebindMenu(pm.Menu):
         """
         if self._listening_action is not None:
             for event in events:
-                if event.type == pygame.KEYDOWN and event.mod != 65536:
+                if event.type == pygame.KEYDOWN and event.mod != gamepad_no_keybind_flag:
                     action = self._listening_action
                     self._listening_action = None
                     if self._on_keybind_change is not None:

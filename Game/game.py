@@ -24,6 +24,7 @@ from Sounds.SoundManager import SoundManager
 from Menus.pause_menu import create_pause_menu
 from Menus.main_menu import create_main_menu
 from Menus.death_menu import create_death_menu
+from Menus.keybind_menu import gamepad_no_keybind_flag
 
 from enum import Enum, auto
 
@@ -388,31 +389,31 @@ class Game:
             elif e.type == pygame.JOYHATMOTION:
                 x, y = e.value
                 if x == 1:
-                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_RIGHT, mod = 65536, scancode=79, window = None))
+                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_RIGHT, mod = gamepad_no_keybind_flag, scancode=79, window = None))
                     safe_events.append(
-                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_RIGHT, mod=65536, scancode=79,
+                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_RIGHT, mod=gamepad_no_keybind_flag, scancode=79,
                                            window=None))
                 elif x == -1:
-                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_LEFT, mod = 65536, scancode=80, window = None))
+                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_LEFT, mod = gamepad_no_keybind_flag, scancode=80, window = None))
                     safe_events.append(
-                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_LEFT, mod=65536, scancode=80,
+                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_LEFT, mod=gamepad_no_keybind_flag, scancode=80,
                                            window=None))
                 if y == 1:
-                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_UP, mod = 65536, scancode=82, window = None))
+                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_UP, mod = gamepad_no_keybind_flag, scancode=82, window = None))
                     safe_events.append(
-                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_UP, mod=65536, scancode=82,
+                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_UP, mod=gamepad_no_keybind_flag, scancode=82,
                                            window=None))
                 elif y == -1:
-                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_DOWN, mod = 65536, scancode=81, window = None))
+                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='', key = pygame.K_DOWN, mod = gamepad_no_keybind_flag, scancode=81, window = None))
                     safe_events.append(
-                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_DOWN, mod=65536, scancode=81,
+                        pygame.event.Event(pygame.KEYUP, unicode='', key=pygame.K_DOWN, mod=gamepad_no_keybind_flag, scancode=81,
                                            window=None))
 
             elif e.type == pygame.JOYBUTTONDOWN:
                 if e.button == 0:
-                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='\r', mod = 65536, key = 13, scancode=40, window = None))
+                    safe_events.append(pygame.event.Event(pygame.KEYDOWN, unicode='\r', mod = gamepad_no_keybind_flag, key = 13, scancode=40, window = None))
                     safe_events.append(
-                        pygame.event.Event(pygame.KEYUP, unicode='\r', mod=65536, key=13, scancode=40, window=None))
+                        pygame.event.Event(pygame.KEYUP, unicode='\r', mod=gamepad_no_keybind_flag, key=13, scancode=40, window=None))
             else:
                 safe_events.append(e)
 
