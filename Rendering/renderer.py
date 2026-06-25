@@ -1,9 +1,6 @@
-
 import pygame
 
 from Map.Objects.Interactables.pedestal import Pedestal
-from Rendering import camera
-from Settings.settings import Settings
 from paths import resource_path
 
 _coin_image = None
