@@ -227,7 +227,7 @@ class Game:
             )
 
         if self.camera is not None:
-            self.camera.screen_size = (self.settings.screen_width, self.settings.screen_height)
+            self.camera.screen_size = (self.screen.get_width(), self.screen.get_height())
 
         self.sound_manager.set_volume(self.settings.sfx_volume, self.settings.music_volume )
 
